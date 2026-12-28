@@ -26,6 +26,5 @@
 
 - Runs on the Django development server only; production settings are untested.
 - Polling every 5 s, not server push.
-- Browser autoplay needs one click per page load. **Speaker output has not been physically verified.**
+- Browser autoplay needs one click per page load. Sound was measured at the Windows audio output, but no person has confirmed it through speakers.
 - The 13 legacy accounts without a staff profile have no access until an admin assigns a staff role.
-- All work is **uncommitted** on branch `icu-monitoring-upgrade`.

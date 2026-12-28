@@ -52,7 +52,7 @@ All CSS/JS (Bootstrap, icons, Chart.js) and both alert sounds are served locally
 ## 5. Run the automated checks
 
 ```powershell
-python manage.py test --noinput        # 107 tests, isolated database test_hospital_icu_db (created + dropped)
+python manage.py test --noinput        # 108 tests, isolated database test_hospital_icu_db (created + dropped)
 ```
 
 Optional browser end-to-end check (server must be running; uses the separate tools environment):
@@ -85,7 +85,7 @@ cd ..\deliverables\presentation
 | MySQL not running | Start "MySQL80" in Windows Services, then retry |
 | Need to undo the schema changes | `python manage.py migrate alerts 0001`, `migrate patients 0006`, `migrate vitals zero` (drops only the new columns/tables) |
 | Need the pre-upgrade database | Full dump at `..\backups\pre_upgrade_20261013_140030\mysqldump_full.sql` (restore with `mysql -u <user> -p < file`) |
-| Need the pre-upgrade code | Original code = commit `1d70b1d` on `main` (also zipped at `..\backups\pre_upgrade_20261013_140030\source_HEAD.zip`). The upgrade is **uncommitted** on branch `icu-monitoring-upgrade`: commit it first, then `git checkout main` to switch back. |
+| Need the pre-upgrade code | Original code = commit `1d70b1d` (also zipped at `..\backups\pre_upgrade_20261013_140030\source_HEAD.zip`). View it with `git checkout 1d70b1d`, and return with `git checkout main`. |
 
 ## 8. CarePulse record hub specifics
 
