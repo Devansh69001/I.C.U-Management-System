@@ -1,35 +1,35 @@
 {% extends "base.html" %}
-{% block title %}Profile - Hospital ICU Management{% endblock %}
+{% block title %}Profile - ICU Monitoring{% endblock %}
 {% block content %}
-<div class="container mt-4">
-    <div class="row justify-content-center">
-        <div class="col-md-7">
-            <div class="card shadow-sm">
-                <div class="card-header">
-                    <h3 class="mb-0"><i class="bi bi-person"></i> Your Profile</h3>
-                </div>
-                <div class="card-body">
-                    <table class="table table-bordered">
-                        <tr>
-                            <th>Username</th>
-                            <td>{{ user.username }}</td>
-                        </tr>
-                        <tr>
-                            <th>Email</th>
-                            <td>{{ user.email }}</td>
-                        </tr>
-                        <tr>
-                            <th>Role</th>
-                            <td>{% if user.staff.role %}{{ user.staff.role|capfirst }}{% else %}-{% endif %}</td>
-                        </tr>
-                        <tr>
-                            <th>Name</th>
-                            <td>{{ user.first_name }} {{ user.last_name }}</td>
-                        </tr>
-                    </table>
-                    <!-- Add more fields or form for changing details if needed -->
-                </div>
-            </div>
+<div class="mb-3">
+    <h2 class="icu-page-title"><i class="bi bi-person"></i> Your profile</h2>
+    <div class="icu-subtitle">Read-only. Role and employment details are managed by an administrator.</div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="icu-card"><div class="icu-card-h">Account</div>
+            <table class="table table-sm mb-0">
+                <tr><th class="w-50">Username</th><td>{{ user.username }}</td></tr>
+                <tr><th>Name</th><td>{{ user.get_full_name|default:"-" }}</td></tr>
+                <tr><th>Email</th><td>{{ user.email|default:"-" }}</td></tr>
+                <tr><th>Role</th><td><span class="role-chip role-{{ user_role|default:'none' }}">{{ role_label }}</span></td></tr>
+                <tr><th>Last login</th><td>{{ user.last_login|date:"d M Y H:i"|default:"-" }}</td></tr>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="icu-card"><div class="icu-card-h">Staff record</div>
+            {% if staff %}
+            <table class="table table-sm mb-0">
+                <tr><th class="w-50">Employee ID</th><td>{{ staff.employee_id }}</td></tr>
+                <tr><th>Department</th><td>{{ staff.department|default:"-" }}</td></tr>
+                <tr><th>Specialisation</th><td>{{ staff.specialization|default:"-" }}</td></tr>
+                <tr><th>Shift</th><td>{{ staff.get_shift_display|default:"-" }}</td></tr>
+                <tr><th>Available</th><td>{% if staff.availability_status %}Yes{% else %}No{% endif %}</td></tr>
+            </table>
+            {% else %}
+            <div class="empty-state"><i class="bi bi-person-x"></i>No staff record is linked to this account{% if user.is_superuser %} (system superuser - treated as administrator){% endif %}.</div>
+            {% endif %}
         </div>
     </div>
 </div>

@@ -10,11 +10,11 @@
       <ul class="list-group list-group-flush">
         <li class="list-group-item"><b>Patient:</b> {{ treatment_plan.patient }}</li>
         <li class="list-group-item"><b>Doctor:</b> {{ treatment_plan.doctor }}</li>
-        <li class="list-group-item"><b>Diagnosis:</b> {{ treatment_plan.diagnosis }}</li>
-        <li class="list-group-item"><b>Plan:</b> {{ treatment_plan.plan }}</li>
+        <li class="list-group-item"><b>Treatment type:</b> {{ treatment_plan.treatment_type }}</li>
+        <li class="list-group-item"><b>Description:</b> {{ treatment_plan.description }}</li>
         <li class="list-group-item"><b>Start Date:</b> {{ treatment_plan.start_date }}</li>
-        <li class="list-group-item"><b>End Date:</b> {{ treatment_plan.end_date }}</li>
-        <li class="list-group-item"><b>Notes:</b> {{ treatment_plan.notes }}</li>
+        <li class="list-group-item"><b>Expected end date:</b> {{ treatment_plan.expected_end_date|default:"-" }}</li>
+        <li class="list-group-item"><b>Outcomes:</b> {{ treatment_plan.outcomes|default:"-" }}</li>
       </ul>
       <a href="{% url 'treatment_plan_list' %}" class="btn btn-secondary mt-3">Back to Treatment Plans</a>
     </div>

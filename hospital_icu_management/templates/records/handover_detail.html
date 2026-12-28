@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% load carepulse %}
+{% block title %}Handover #{{ h.pk }} - CarePulse{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <div class="small"><a href="{% url 'handover_home' %}"><i class="bi bi-arrow-left"></i> Shift handover</a></div>
+        <h2 class="icu-page-title">Handover #{{ h.pk }}</h2>
+        <div class="icu-subtitle">Snapshot as signed - period {{ h.period_start|date:"d M H:i" }} - {{ h.period_end|date:"d M H:i" }}. Values reflect the records at that time, not now.</div>
+    </div>
+    <div class="text-end small">
+        <div><b>Prepared</b> {{ h.prepared_at|date:"d M Y H:i" }} by {{ h.prepared_by|person }}</div>
+        <div>{% if h.received_at %}<b>Received</b> {{ h.received_at|date:"d M Y H:i" }} by {{ h.received_by|person }}{% if h.receiver_note %} - “{{ h.receiver_note }}”{% endif %}
+            {% else %}<span class="sev sev-warning">Awaiting receipt by the incoming clinician</span>{% endif %}</div>
+    </div>
+</div>
+{% if h.notes %}<div class="icu-card mb-3"><div class="icu-card-h">Handover notes</div><div class="icu-card-b prewrap">{{ h.notes }}</div></div>{% endif %}
+{% if can_receive %}
+<form method="post" class="icu-card mb-3"><div class="icu-card-b d-flex flex-wrap gap-2 align-items-center">{% csrf_token %}
+    <input class="form-control" style="max-width:420px" name="note" maxlength="255" placeholder="Optional note (e.g. questions clarified at bedside)">
+    <button class="btn btn-success" type="submit" id="ho-receive"><i class="bi bi-check2-all"></i> I have received this handover</button></div></form>
+{% endif %}
+{% include 'records/_handover_summary.html' %}
+{% endblock %}

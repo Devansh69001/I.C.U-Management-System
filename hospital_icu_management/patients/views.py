@@ -9,8 +9,11 @@ from rest_framework import viewsets
 from .models import Patient
 from .serializers import PatientSerializer
 import uuid
+from django.utils import timezone
+from django.db.models import ProtectedError
+from accounts.permissions import any_role, role_required, ADMIN, DOCTOR, NURSE
 
-@login_required
+@any_role
 def patient_list(request):
     patients = Patient.objects.all().order_by('-admission_date')
     
@@ -40,13 +43,13 @@ def patient_list(request):
     }
     return render(request, 'patients/patient_list.html', context)
 
-@login_required
+@any_role
 def patient_detail(request, pk):
     patient = get_object_or_404(Patient, pk=pk)
     context = {'patient': patient}
     return render(request, 'patients/patient_detail.html', context)
 
-@login_required
+@role_required(ADMIN, NURSE)
 def patient_create(request):
     if request.method == 'POST':
         form = PatientForm(request.POST)
@@ -55,6 +58,8 @@ def patient_create(request):
             # if patient_id is blank/empty, generate one
             if not getattr(patient, 'patient_id', None):
                 patient.patient_id = str(uuid.uuid4())
+            if patient.is_admitted and not patient.admission_date:
+                patient.admission_date = timezone.now()
             patient.save()
             messages.success(request, 'Patient added successfully!')
             return redirect('patient_detail', pk=patient.pk)
@@ -64,13 +69,16 @@ def patient_create(request):
     # render template with form (include this if you weren't returning a response)
     return render(request, 'patients/patient_form.html', {'form': form})
 
-@login_required
+@role_required(ADMIN, NURSE)
 def patient_update(request, pk):
     patient = get_object_or_404(Patient, pk=pk)
     if request.method == 'POST':
         form = PatientForm(request.POST, instance=patient)
         if form.is_valid():
-            form.save()
+            patient = form.save(commit=False)
+            if patient.is_admitted and not patient.admission_date:
+                patient.admission_date = timezone.now()
+            patient.save()
             messages.success(request, 'Patient updated successfully!')
             return redirect('patient_detail', pk=patient.pk)
     else:
@@ -79,11 +87,16 @@ def patient_update(request, pk):
     context = {'form': form, 'object': patient}
     return render(request, 'patients/patient_form.html', context)
 
-@login_required
+@role_required(ADMIN)
 def patient_delete(request, pk):
     patient = get_object_or_404(Patient, pk=pk)
     if request.method == 'POST':
-        patient.delete()
+        try:
+            patient.delete()
+        except ProtectedError:
+            messages.error(request, 'This patient has medical documents on file, so the record cannot be deleted. '
+                                    'Documents are protected from accidental deletion.')
+            return redirect('patient_detail', pk=patient.pk)
         messages.success(request, 'Patient deleted successfully!')
         return redirect('patient_list')
     return render(request, 'patients/patient_confirm_delete.html', {'patient': patient})

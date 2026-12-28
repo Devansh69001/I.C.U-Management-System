@@ -2,3 +2,14 @@
 .venv
 __pycache__/
 *.pyc
+# Local-only artefacts (never commit)
+venv/
+demo_credentials.local.txt
+*.local.txt
+*.sql
+*.sql.gz
+db_dumpdata*.json
+backups/
+
+# CarePulse private medical documents (never commit)
+private_media/

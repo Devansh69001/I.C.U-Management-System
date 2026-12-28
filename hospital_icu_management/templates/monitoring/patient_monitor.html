@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Monitor · {{ patient.first_name }} {{ patient.last_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <div class="small"><a href="{% url 'home' %}"><i class="bi bi-arrow-left"></i> ICU dashboard</a></div>
+        <h2 class="icu-page-title">{{ patient.first_name }} {{ patient.last_name }}
+            {% if payload.patient.is_demo %}<span class="badge text-bg-light border fs-6 fw-normal align-middle">Synthetic demo patient</span>{% endif %}
+        </h2>
+        <div class="icu-subtitle">{{ patient.room_number|default:"No room" }} · {{ patient.patient_id }}
+            {% if patient.age is not None %}· {{ patient.age }} y{% endif %} · {{ patient.get_gender_display }}
+            {% if patient.is_admitted %}· <span class="text-success">Admitted to ICU</span>{% else %}· <span class="text-muted">Not marked as admitted</span>{% endif %}
+        </div>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <label for="hours" class="small text-muted">Trend window</label>
+        <select id="hours" class="form-select form-select-sm" style="width:auto">
+            <option value="2" {% if hours == 2 %}selected{% endif %}>2 h</option>
+            <option value="6" {% if hours == 6 %}selected{% endif %}>6 h</option>
+            <option value="24" {% if hours == 24 %}selected{% endif %}>24 h</option>
+            <option value="72" {% if hours == 72 %}selected{% endif %}>72 h</option>
+        </select>
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'patient_record' patient.pk %}"><i class="bi bi-folder2-open"></i> Full record</a>
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'patient_timeline' patient.pk %}?cat=abnormal&cat=alert"><i class="bi bi-clock-history"></i> Deterioration timeline</a>
+        {% if can_edit_patient %}
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'patient_update' patient.pk %}"><i class="bi bi-pencil"></i> {% if patient.is_admitted %}Edit{% else %}Edit / re-admit{% endif %}</a>
+        {% endif %}
+        {% if can_discharge and patient.is_admitted %}
+        <form method="post" action="{% url 'patient_discharge' patient.pk %}" class="d-inline"
+              onsubmit="return confirm('Discharge {{ patient.first_name|escapejs }} {{ patient.last_name|escapejs }} from the ICU? Unresolved alerts will be closed with the note &quot;Patient discharged&quot;.');">
+            {% csrf_token %}
+            <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-box-arrow-right"></i> Discharge</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<div id="pm-error" class="alert alert-warning py-2" role="status" hidden></div>
+
+<div id="mon-banner" class="mon-banner mb-3" aria-live="polite"></div>
+
+<div class="row g-3 mb-3" id="vital-cards"></div>
+
+<div class="row g-3 mb-3">
+    <div class="col-xl-8">
+        <div class="icu-card mb-3">
+            <div class="icu-card-h"><span><i class="bi bi-graph-up"></i> Heart rate &amp; SpO₂</span><span class="small text-muted">dashed lines = configured warning limits</span></div>
+            <div class="icu-card-b"><div class="chart-box"><canvas id="chart-hr" role="img" aria-label="Heart rate and oxygen saturation trend"></canvas></div>
+                <div id="chart-empty" class="empty-state" hidden><i class="bi bi-graph-up"></i>No observations in the selected window.</div></div>
+        </div>
+        <div class="icu-card">
+            <div class="icu-card-h"><span><i class="bi bi-graph-up"></i> Blood pressure &amp; temperature</span></div>
+            <div class="icu-card-b"><div class="chart-box"><canvas id="chart-bp" role="img" aria-label="Blood pressure and temperature trend"></canvas></div></div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="icu-card mb-3">
+            <div class="icu-card-h"><span><i class="bi bi-pencil-square"></i> Record observation</span><span class="small text-muted">server time</span></div>
+            <div class="icu-card-b">
+                {% if can_record %}
+                <form id="obs-form" novalidate data-url="{% url 'monitoring_observation_create' patient.pk %}">
+                    <div class="row g-2">
+                        <div class="col-6"><label class="form-label small mb-0" for="f-hr">Heart rate (bpm)</label>
+                            <input class="form-control" id="f-hr" name="heart_rate" type="number" inputmode="numeric" min="20" max="250" step="1">
+                            <div class="form-text text-danger" data-err="heart_rate"></div></div>
+                        <div class="col-6"><label class="form-label small mb-0" for="f-spo2">SpO₂ (%)</label>
+                            <input class="form-control" id="f-spo2" name="oxygen_saturation" type="number" inputmode="numeric" min="50" max="100" step="1">
+                            <div class="form-text text-danger" data-err="oxygen_saturation"></div></div>
+                        <div class="col-6"><label class="form-label small mb-0" for="f-sbp">Systolic BP (mmHg)</label>
+                            <input class="form-control" id="f-sbp" name="blood_pressure_systolic" type="number" inputmode="numeric" min="50" max="260" step="1">
+                            <div class="form-text text-danger" data-err="blood_pressure_systolic"></div></div>
+                        <div class="col-6"><label class="form-label small mb-0" for="f-dbp">Diastolic BP (mmHg)</label>
+                            <input class="form-control" id="f-dbp" name="blood_pressure_diastolic" type="number" inputmode="numeric" min="20" max="160" step="1">
+                            <div class="form-text text-danger" data-err="blood_pressure_diastolic"></div></div>
+                        <div class="col-6"><label class="form-label small mb-0" for="f-temp">Temperature (°C)</label>
+                            <input class="form-control" id="f-temp" name="temperature" type="number" inputmode="decimal" min="30" max="43" step="0.1">
+                            <div class="form-text text-danger" data-err="temperature"></div></div>
+                        <div class="col-6 d-flex align-items-end"><button id="obs-submit" class="btn btn-primary w-100" type="submit"><i class="bi bi-save"></i> Save &amp; evaluate</button></div>
+                    </div>
+                    <div class="form-text text-danger" data-err="__all__"></div>
+                    <div class="form-text">Leave a field empty if it was not measured - it is recorded as <em>not measured</em>, never as normal.</div>
+                </form>
+                <div id="obs-result" class="mt-2" aria-live="polite"></div>
+                {% else %}
+                <p class="text-muted small mb-0"><i class="bi bi-lock"></i> Only nurses, doctors or administrators with a clinical staff profile can record observations. Your account can view monitoring data.</p>
+                {% endif %}
+            </div>
+        </div>
+        <div class="icu-card">
+            <div class="icu-card-h"><span><i class="bi bi-sliders"></i> Demonstration thresholds</span></div>
+            <div class="icu-card-b small">
+                <table class="table table-sm mb-1">
+                    <thead><tr><th>Vital</th><th>Warning</th><th>High priority</th></tr></thead>
+                    <tbody>
+                    {% for key, t in thresholds.items %}
+                    <tr><td>{{ t.label }}</td>
+                        <td>{% if t.warning_low is not None %}&lt; {{ t.warning_low }}{% endif %}{% if t.warning_low is not None and t.warning_high is not None %} or {% endif %}{% if t.warning_high is not None %}&gt; {{ t.warning_high }}{% endif %}</td>
+                        <td>{% if t.critical_low is not None %}&lt; {{ t.critical_low }}{% endif %}{% if t.critical_low is not None and t.critical_high is not None %} or {% endif %}{% if t.critical_high is not None %}&gt; {{ t.critical_high }}{% endif %}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                <div class="text-muted">Configurable demonstration values, not clinically validated. Worsening trends (e.g. HR +15 bpm or SpO₂ −4 % within 2 h, ≥4 readings) raise a warning.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-xl-6">
+        <div class="icu-card h-100">
+            <div class="icu-card-h"><span><i class="bi bi-bell"></i> Alerts for this patient</span><a class="small" href="{% url 'alerts_list' %}?state=all">All alerts</a></div>
+            <div class="icu-card-b d-flex flex-column gap-2" id="pt-alerts"></div>
+        </div>
+    </div>
+    <div class="col-xl-6">
+        <div class="icu-card h-100">
+            <div class="icu-card-h"><span><i class="bi bi-table"></i> Observation history</span><span class="small text-muted" id="hist-count"></span></div>
+            <div class="table-responsive" style="max-height: 420px">
+                <table class="table table-sm table-icu mb-0">
+                    <thead class="sticky-top bg-white"><tr><th>Time</th><th>HR</th><th>SpO₂</th><th>BP</th><th>T °C</th><th>Source</th></tr></thead>
+                    <tbody id="pt-history"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{ payload|json_script:"pm-initial" }}
+{{ thresholds|json_script:"pm-thresholds" }}
+<div id="pm-config" hidden
+     data-api="{% url 'monitoring_patient_api' patient.pk %}"
+     data-ack-url="{% url 'alert_acknowledge' 0 %}"
+     data-resolve-url="{% url 'alert_resolve' 0 %}"
+     data-can-manage="{% if can_manage %}1{% else %}0{% endif %}"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/icu_common.js' %}?v={{ asset_version }}"></script>
+<script src="{% static 'js/icu_patient.js' %}?v={{ asset_version }}"></script>
+{% endblock %}

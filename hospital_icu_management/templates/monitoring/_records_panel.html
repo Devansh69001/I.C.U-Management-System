@@ -1,0 +1,29 @@
+<div class="row g-3 mb-3">
+    <div class="col-xl-5">
+        <div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-folder2-open"></i> Find a patient record</span><a class="small" href="{% url 'records_search' %}">Record hub</a></div>
+            <div class="icu-card-b">
+                <form method="get" action="{% url 'records_search' %}" class="d-flex gap-2" role="search">
+                    <input class="form-control" name="q" placeholder="Patient ID, name, phone or DOB" aria-label="Search patient records" minlength="2">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i></button>
+                </form>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'document_upload' %}"><i class="bi bi-cloud-upload"></i> Upload document</a>
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'handover_home' %}"><i class="bi bi-arrow-left-right"></i> Shift handover</a>
+                </div>
+                <div class="small text-muted mt-3">
+                    {% if latest_handover %}Latest handover #{{ latest_handover.pk }} prepared {{ latest_handover.prepared_at|date:"d M H:i" }} by {{ latest_handover.prepared_by|person }} ·
+                        {% if latest_handover.received_at %}received by {{ latest_handover.received_by|person }}{% else %}<a href="{% url 'handover_detail' latest_handover.pk %}">awaiting receipt</a>{% endif %}
+                    {% else %}No shift handover recorded yet.{% endif %}
+                </div>
+            </div></div>
+    </div>
+    <div class="col-xl-7">
+        <div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-inboxes"></i> Documents awaiting clinical review <span class="badge text-bg-warning">{{ pending_docs_count }}</span></span>
+            <a class="small" href="{% url 'document_list' %}?status=pending">Review queue</a></div>
+            <div class="table-responsive"><table class="table table-sm table-icu mb-0"><tbody>
+                {% for d in pending_docs %}<tr><td class="small text-nowrap">{{ d.uploaded_at|date:"d M H:i" }}</td>
+                    <td><a href="{% url 'document_detail' d.pk %}">{{ d.display_title }}</a><div class="small text-muted">{{ d.get_extraction_status_display }}</div></td>
+                    <td class="small"><a href="{% url 'patient_record' d.patient_id %}">{{ d.patient.first_name }} {{ d.patient.last_name }}</a><br><span class="text-muted">{{ d.patient.patient_id }}</span></td></tr>
+                {% empty %}<tr><td class="empty-state">No documents are waiting for review.</td></tr>{% endfor %}</tbody></table></div></div>
+    </div>
+</div>

@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Nurse dashboard - ICU Monitoring{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h2 class="icu-page-title"><i class="bi bi-clipboard2-pulse"></i> Nurse dashboard</h2>
+        <div class="icu-subtitle">{{ user|person }} · record observations, respond to alerts, keep every patient's data current</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'patient_create' %}"><i class="bi bi-person-plus"></i> Register / admit patient</a>
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'nurse:admission_create' %}"><i class="bi bi-door-open"></i> Admission record</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg"><div class="kpi kpi-primary"><div class="kpi-label">ICU patients</div><div class="kpi-value" data-kpi="admitted">{{ initial.counts.admitted }}</div><div class="kpi-note">currently admitted</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi kpi-warning"><div class="kpi-label">Unacknowledged</div><div class="kpi-value" data-kpi="unack">{{ initial.counts.unacknowledged }}</div><div class="kpi-note">alerts awaiting response</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi kpi-critical"><div class="kpi-label">Critical status</div><div class="kpi-value" data-kpi="st_critical">{{ initial.counts.status.critical }}</div><div class="kpi-note">high-priority finding</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi kpi-warning"><div class="kpi-label">Warning status</div><div class="kpi-value" data-kpi="st_warning">{{ initial.counts.status.warning }}</div><div class="kpi-note">breach or worsening trend</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi kpi-stale"><div class="kpi-label">Observations due</div><div class="kpi-value" data-kpi="stale">{{ initial.counts.stale_or_missing }}</div><div class="kpi-note">stale (&gt;{{ initial.stale_after_minutes }} min) or no data</div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-xl-7">
+        {% include 'monitoring/_alert_panel.html' with panel_title="Alerts awaiting acknowledgment" panel_filter="open" panel_empty="No unacknowledged alerts." %}
+    </div>
+    <div class="col-xl-5">
+        <div class="icu-card h-100">
+            <div class="icu-card-h"><span><i class="bi bi-hourglass-split"></i> Observations due</span><span class="small text-muted">status unknown - not normal</span></div>
+            <div class="icu-card-b d-flex flex-column gap-2">
+                {% for p in due %}
+                <div class="d-flex justify-content-between align-items-center border rounded px-2 py-2">
+                    <div><b>{{ p.name }}</b> <span class="small text-muted">{{ p.room }}</span><br>
+                        <span class="small">{% if p.evaluation.status == 'no_data' %}No observations recorded yet{% else %}Last observation {{ p.evaluation.age_minutes|floatformat:0 }} min ago{% endif %}</span></div>
+                    <a class="btn btn-sm btn-primary" href="{% url 'patient_monitor' p.id %}#obs-form"><i class="bi bi-pencil-square"></i> Record</a>
+                </div>
+                {% empty %}
+                <div class="empty-state"><i class="bi bi-check-circle"></i>Every admitted patient has a current observation.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'monitoring/_records_panel.html' %}
+
+{% include 'monitoring/_patient_grid.html' with grid_title="Admitted ICU patients by monitoring status" %}
+
+<div class="icu-card">
+    <div class="icu-card-h"><span><i class="bi bi-clock-history"></i> My recent observations</span></div>
+    <div class="table-responsive">
+        <table class="table table-sm table-icu mb-0">
+            <thead><tr><th>Time</th><th>Patient</th><th>HR</th><th>SpO₂</th><th>BP</th><th>T °C</th></tr></thead>
+            <tbody>
+            {% for r in my_observations %}
+            <tr><td>{{ r.timestamp|date:"d M H:i" }}</td><td><a href="{% url 'patient_monitor' r.patient_id %}">{{ r.patient.first_name }} {{ r.patient.last_name }}</a></td>
+                <td>{{ r.heart_rate|default:"—" }}</td><td>{{ r.oxygen_saturation|default:"—" }}</td>
+                <td>{% if r.blood_pressure_systolic %}{{ r.blood_pressure_systolic }}/{{ r.blood_pressure_diastolic }}{% else %}—{% endif %}</td>
+                <td>{{ r.temperature|default:"—" }}</td></tr>
+            {% empty %}
+            <tr><td colspan="6" class="empty-state">You have not recorded any observations yet. Open a patient and use "Record observation".</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/icu_common.js' %}?v={{ asset_version }}"></script>
+<script src="{% static 'js/icu_dashboard.js' %}?v={{ asset_version }}"></script>
+<script src="{% static 'js/icu_alert_panel.js' %}?v={{ asset_version }}"></script>
+{% endblock %}

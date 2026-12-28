@@ -1,0 +1,15 @@
+CITY HEART CLINIC (FICTIONAL) - OUTPATIENT PRESCRIPTION
+SYNTHETIC DEMONSTRATION DOCUMENT
+
+Patient: Meera Demo    Patient ID: DEMO-ICU-001    Date: 05/09/2026
+
+Diagnosis: Essential hypertension; Type 2 diabetes mellitus
+Allergies: No known drug allergies documented by prescriber
+
+Rx
+1. Tab. Amlodipine 5 mg once daily
+2. Tab. Metformin 500 mg twice daily after meals
+3. Tab. Atorvastatin 10 mg at night
+
+Review after 3 months.
+Dr. B. Example, MD (fictional)

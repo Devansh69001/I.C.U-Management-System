@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Operations overview - ICU Monitoring{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h2 class="icu-page-title"><i class="bi bi-hospital"></i> ICU operations overview</h2>
+        <div class="icu-subtitle">All figures are calculated from the database right now · activity figures cover: <b>{{ m.range_label }}</b></div>
+    </div>
+    <div class="btn-group btn-group-sm" role="group" aria-label="Date range">
+        {% for d, label in ranges.items %}
+        <a class="btn {% if d == m.days %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?days={{ d }}">{{ label }}</a>
+        {% endfor %}
+    </div>
+</div>
+
+{% for n in m.notes %}<div class="alert alert-secondary py-2 small"><i class="bi bi-info-circle"></i> {{ n }}</div>{% endfor %}
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-4 col-xxl-2"><div class="kpi kpi-primary"><div class="kpi-label">Admitted patients</div>
+        <div class="kpi-value" data-kpi="admitted">{{ m.admitted }}</div>
+        <div class="kpi-note">{% if m.capacity %}of {{ m.capacity }} configured beds{% else %}{{ m.total_patients }} patients on record{% endif %}</div></div></div>
+    <div class="col-6 col-lg-4 col-xxl-2"><div class="kpi kpi-primary"><div class="kpi-label">Bed occupancy</div>
+        {% if m.capacity %}<div class="kpi-value">{{ m.occupancy_pct }}%</div><div class="kpi-note">{{ m.free_beds }} bed{{ m.free_beds|pluralize }} free</div>
+        {% else %}<div class="kpi-value text-muted fs-5 pt-2">Not configured</div><div class="kpi-note">no bed-capacity data</div>{% endif %}</div></div>
+    <div class="col-6 col-lg-4 col-xxl-2"><div class="kpi kpi-critical"><div class="kpi-label">Unresolved alerts</div>
+        <div class="kpi-value">{{ m.alerts.unresolved }}</div><div class="kpi-note">{{ m.alerts.critical }} high priority · {{ m.alerts.warning }} warning</div></div></div>
+    <div class="col-6 col-lg-4 col-xxl-2"><div class="kpi kpi-warning"><div class="kpi-label">Awaiting acknowledgment</div>
+        <div class="kpi-value" data-kpi="unack">{{ m.alerts.open }}</div><div class="kpi-note">{{ m.alerts.acknowledged }} acknowledged, not yet resolved</div></div></div>
+    <div class="col-6 col-lg-4 col-xxl-2"><div class="kpi kpi-primary"><div class="kpi-label">Median time to acknowledge</div>
+        <div class="kpi-value">{{ m.alerts.median_ack|default:"—" }}</div><div class="kpi-note">{{ m.alerts.acknowledged_in_range }} acknowledgment{{ m.alerts.acknowledged_in_range|pluralize }} recorded</div></div></div>
+    <div class="col-6 col-lg-4 col-xxl-2"><div class="kpi kpi-stale"><div class="kpi-label">Equipment records</div>
+        <div class="kpi-value">{{ m.equipment_total }}</div><div class="kpi-note">{% for e in m.equipment %}{{ e.n }} {{ e.label|lower }}{% if not forloop.last %} · {% endif %}{% empty %}none recorded{% endfor %}</div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-xl-4">
+        <div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-bell"></i> Alert response activity</span><a class="small" href="{% url 'audit_log' %}?days={{ m.days }}">Audit log</a></div>
+            <div class="icu-card-b">
+                <table class="table table-sm mb-2">
+                    <tr><td>Alerts raised or escalated</td><td class="text-end fw-semibold">{{ m.alerts.raised_in_range }}</td></tr>
+                    <tr><td>Acknowledged</td><td class="text-end fw-semibold">{{ m.alerts.acknowledged_in_range }}</td></tr>
+                    <tr><td>Resolved</td><td class="text-end fw-semibold">{{ m.alerts.resolved_in_range }}</td></tr>
+                    <tr><td>Median time to acknowledge</td><td class="text-end fw-semibold">{{ m.alerts.median_ack|default:"no data" }}</td></tr>
+                    <tr><td>Median time to resolve</td><td class="text-end fw-semibold">{{ m.alerts.median_resolve|default:"no data" }}</td></tr>
+                </table>
+                <div class="small text-muted">Measured from the moment an alert was raised (or last escalated) to the recorded staff action.
+                    Includes synthetic demonstration activity - not evidence of clinical performance.</div>
+            </div></div>
+    </div>
+    <div class="col-xl-4">
+        <div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-tools"></i> Equipment status</span><a class="small" href="{% url 'equipment_list' %}">Manage</a></div>
+            <div class="icu-card-b">
+                {% for e in m.equipment %}
+                <div class="d-flex justify-content-between border-bottom py-1"><span><span class="eq-dot eq-{{ e.status|slugify }}"></span>{{ e.label }}</span><b>{{ e.n }}</b></div>
+                {% empty %}<div class="empty-state">No equipment recorded.</div>{% endfor %}
+                <div class="small fw-semibold mt-3 mb-1">Maintenance overdue or due within 7 days</div>
+                {% for q in m.maintenance_due %}
+                <div class="small"><a href="{% url 'equipment_detail' q.pk %}">{{ q.equipment_name }}</a> · {{ q.next_maintenance_date|date:"d M Y" }}{% if q.next_maintenance_date < today %} <span class="sev sev-critical">Overdue</span>{% endif %}</div>
+                {% empty %}<div class="small text-muted">None scheduled.</div>{% endfor %}
+            </div></div>
+    </div>
+    <div class="col-xl-4">
+        <div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-people"></i> Staff and data</span><a class="small" href="{% url 'staff_list' %}">Manage staff</a></div>
+            <div class="icu-card-b">
+                <table class="table table-sm mb-2">
+                    <tr><td>Doctors marked available</td><td class="text-end fw-semibold">{{ m.staff.doctor|default:0 }}</td></tr>
+                    <tr><td>Nurses marked available</td><td class="text-end fw-semibold">{{ m.staff.nurse|default:0 }}</td></tr>
+                    <tr><td>Administrators</td><td class="text-end fw-semibold">{{ m.staff.admin|default:0 }}</td></tr>
+                    <tr><td>Accounts awaiting approval</td><td class="text-end fw-semibold">{% if m.pending_accounts %}<a href="{% url 'staff_list' %}#pending">{{ m.pending_accounts }}</a>{% else %}0{% endif %}</td></tr>
+                    <tr><td>Observations recorded</td><td class="text-end fw-semibold">{{ m.observations_in_range }}</td></tr>
+                </table>
+                <div class="small text-muted">{% for k, v in m.observations_by_source.items %}{{ v }} {{ k|lower }}{% if not forloop.last %} · {% endif %}{% empty %}No observations in this period.{% endfor %}</div>
+            </div></div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-xl-6">
+        <div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-folder2-open"></i> Record hub &amp; document oversight</span><a class="small" href="{% url 'document_list' %}">Documents</a></div>
+            <div class="icu-card-b"><table class="table table-sm mb-2">
+                <tr><td>Documents on file</td><td class="text-end fw-semibold">{{ m.records.total }}</td></tr>
+                <tr><td>Uploaded in {{ m.range_label|lower }}</td><td class="text-end fw-semibold">{{ m.records.uploaded_in_range }}</td></tr>
+                <tr><td>Awaiting clinical review</td><td class="text-end fw-semibold"><a href="{% url 'document_list' %}?status=pending">{{ m.records.pending }}</a></td></tr>
+                <tr><td>Confirmed / rejected</td><td class="text-end fw-semibold">{{ m.records.confirmed }} / {{ m.records.rejected }}</td></tr>
+                <tr><td>Text extracted automatically (OCR / text)</td><td class="text-end fw-semibold">{{ m.records.ocr_ok }}</td></tr>
+                <tr><td>Needing manual entry (low-quality / no OCR)</td><td class="text-end fw-semibold">{{ m.records.needs_manual }}</td></tr>
+                <tr><td>Possible duplicate patients awaiting review</td><td class="text-end fw-semibold"><a href="{% url 'duplicates_review' %}">{{ m.records.open_flags }}</a></td></tr>
+                <tr><td>Shift handovers ({{ m.range_label|lower }}) · awaiting receipt</td><td class="text-end fw-semibold">{{ m.records.handovers_in_range }} · {{ m.records.handovers_unreceived }}</td></tr>
+            </table><a class="small" href="{% url 'record_audit' %}">Record access audit</a></div></div>
+    </div>
+    <div class="col-xl-6">
+        <div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-stopwatch"></i> Alert response vs demonstration targets</span><a class="small" href="{% url 'alert_response' %}?days={{ m.days }}">Response tracker</a></div>
+            <div class="icu-card-b"><table class="table table-sm mb-2">
+                <tr><td>Median time to acknowledge</td><td class="text-end fw-semibold">{{ m.response.median_ack|default:"no data" }}</td></tr>
+                <tr><td>Acknowledged within target</td><td class="text-end fw-semibold">{% if m.response.within_ack_pct is not None %}{{ m.response.within_ack_pct }}% of {{ m.response.measured_ack }}{% else %}no data{% endif %}</td></tr>
+                <tr><td>Unacknowledged now</td><td class="text-end fw-semibold">{{ m.response.unacknowledged }}</td></tr>
+                <tr><td>Overdue now (past target)</td><td class="text-end fw-semibold {% if m.response.overdue %}text-danger{% endif %}">{{ m.response.overdue }}</td></tr>
+            </table>
+            <div class="small text-muted">Targets: high priority acknowledge ≤ {{ m.response.targets.critical.acknowledge }} min · warning ≤ {{ m.response.targets.warning.acknowledge }} min.
+                Configurable demonstration values, not clinical standards; includes synthetic demo activity.</div></div></div>
+    </div>
+</div>
+
+{% include 'monitoring/_patient_grid.html' with grid_title="Patient monitoring status (live)" %}
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-box-arrow-in-right"></i> Recent admissions</span><span class="small text-muted">{{ m.admissions_in_range }} in {{ m.range_label|lower }}</span></div>
+            <div class="table-responsive"><table class="table table-sm table-icu mb-0">
+                <thead><tr><th>Patient</th><th>Room</th><th>Admitted</th><th>Status</th></tr></thead>
+                <tbody>{% for p in m.recent_admissions %}
+                <tr><td><a href="{% url 'patient_monitor' p.pk %}">{{ p.first_name }} {{ p.last_name }}</a>{% if p.patient_id|slice:':5' == 'DEMO-' %} <span class="badge text-bg-light border fw-normal">Demo</span>{% endif %}</td>
+                    <td>{{ p.room_number|default:"—" }}</td><td>{{ p.admission_date|date:"d M Y H:i" }}</td>
+                    <td>{% if p.is_admitted %}<span class="sev sev-acknowledged">In ICU</span>{% else %}<span class="sev sev-resolved">Discharged</span>{% endif %}</td></tr>
+                {% empty %}<tr><td colspan="4" class="empty-state">No admissions recorded.</td></tr>{% endfor %}</tbody>
+            </table></div></div>
+    </div>
+    <div class="col-lg-6">
+        <div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-box-arrow-right"></i> Recent discharges</span><span class="small text-muted">{{ m.discharges_in_range }} in {{ m.range_label|lower }}</span></div>
+            <div class="table-responsive"><table class="table table-sm table-icu mb-0">
+                <thead><tr><th>Patient</th><th>Room</th><th>Discharged</th></tr></thead>
+                <tbody>{% for p in m.recent_discharges %}
+                <tr><td><a href="{% url 'patient_monitor' p.pk %}">{{ p.first_name }} {{ p.last_name }}</a>{% if p.patient_id|slice:':5' == 'DEMO-' %} <span class="badge text-bg-light border fw-normal">Demo</span>{% endif %}</td>
+                    <td>{{ p.room_number|default:"—" }}</td><td>{{ p.discharge_date|date:"d M Y H:i" }}</td></tr>
+                {% empty %}<tr><td colspan="3" class="empty-state">No discharges recorded.</td></tr>{% endfor %}</tbody>
+            </table></div></div>
+    </div>
+</div>
+
+<div class="icu-card">
+    <div class="icu-card-h"><span><i class="bi bi-journal-check"></i> Latest alert audit events</span><a class="small" href="{% url 'audit_log' %}">Full audit log</a></div>
+    <div class="table-responsive"><table class="table table-sm table-icu mb-0">
+        <thead><tr><th>Time</th><th>Event</th><th>Patient</th><th>By</th><th>Details</th></tr></thead>
+        <tbody>{% for e in m.recent_events %}
+        <tr><td class="text-nowrap">{{ e.created_at|date:"d M H:i:s" }}</td><td><span class="sev sev-{{ e.event_type }}">{{ e.get_event_type_display }}</span></td>
+            <td><a href="{% url 'patient_monitor' e.alert.patient_id %}">{{ e.alert.patient.first_name }} {{ e.alert.patient.last_name }}</a></td>
+            <td>{% if e.actor %}{{ e.actor|person }}{% else %}Monitoring engine{% endif %}</td>
+            <td class="small">{{ e.message|truncatechars:110 }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="empty-state">No alert activity recorded yet.</td></tr>{% endfor %}</tbody>
+    </table></div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/icu_common.js' %}?v={{ asset_version }}"></script>
+<script src="{% static 'js/icu_dashboard.js' %}?v={{ asset_version }}"></script>
+{% endblock %}

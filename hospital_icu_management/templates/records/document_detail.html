@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% load carepulse %}
+{% block title %}Document #{{ doc.pk }} - CarePulse{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <div class="small"><a href="{% url 'patient_record' doc.patient_id %}"><i class="bi bi-arrow-left"></i> {{ doc.patient.first_name }} {{ doc.patient.last_name }}'s record</a> · <a href="{% url 'document_list' %}">All documents</a></div>
+        <h2 class="icu-page-title mb-1">{{ doc.display_title }}</h2>
+        <div class="identity-strip">
+            <span><b>Document</b> #{{ doc.pk }} · {{ doc.get_document_type_display }}</span>
+            <span><b>Patient</b> {{ doc.patient.first_name }} {{ doc.patient.last_name }} · {{ doc.patient.patient_id }} · DOB {{ doc.patient.date_of_birth|date:"d M Y" }}</span>
+            <span><b>Uploaded</b> {{ doc.uploaded_at|date:"d M Y H:i" }} by {{ doc.uploaded_by|person|default:"system" }}</span>
+            <span><b>Source</b> {{ doc.get_source_display }}{% if doc.source_facility %} · {{ doc.source_facility }}{% endif %}</span>
+            <span><b>File</b> {{ doc.content_type }} · {{ doc.file_size|filesize }}</span>
+        </div>
+    </div>
+    <div class="text-end">
+        <div class="sev sev-doc-{{ doc.review_status }} fs-6">{{ doc.get_review_status_display }}</div>
+        {% if doc.reviewed_at %}<div class="small text-muted mt-1">{{ doc.reviewed_at|date:"d M Y H:i" }} by {{ doc.reviewed_by|person }}{% if doc.review_note %}<br>“{{ doc.review_note }}”{% endif %}</div>{% endif %}
+    </div>
+</div>
+
+{% with idc=s.identity %}
+{% if idc %}
+<div class="alert {% if idc.status == 'match' %}alert-success{% elif idc.status == 'mismatch' %}alert-danger{% else %}alert-warning{% endif %} py-2">
+    <b><i class="bi bi-person-badge"></i> Identity check:</b>
+    {% if idc.status == 'match' %}the document text contains this patient's ID ({{ doc.patient.patient_id }}).
+    {% elif idc.status == 'mismatch' %}the document mentions a different identifier ({{ idc.other_ids|join:", " }}) and not {{ doc.patient.patient_id }}. <b>Check that this document belongs to this patient before confirming - reject it if not.</b>
+    {% elif idc.status == 'name_only' %}the patient's name appears but the patient ID does not. Verify date of birth / other identifiers on the original.
+    {% else %}no identifier for this patient was found in the extracted text. Verify identity on the original document.{% endif %}
+</div>
+{% endif %}
+{% endwith %}
+
+<div class="row g-3">
+    <div class="col-xl-6">
+        <div class="icu-card mb-3">
+            <div class="icu-card-h"><span><i class="bi bi-file-earmark"></i> Original document</span>
+                <span><a class="small" href="{% url 'document_file' doc.pk %}" target="_blank" rel="noopener">Open in new tab</a> · <a class="small" href="{% url 'document_file' doc.pk %}?download=1">Download</a></span></div>
+            <div class="icu-card-b doc-preview">
+                {% if doc.is_image %}<img src="{% url 'document_file' doc.pk %}" alt="Original uploaded document #{{ doc.pk }}" class="img-fluid border rounded">
+                {% elif doc.content_type == 'application/pdf' %}<object data="{% url 'document_file' doc.pk %}" type="application/pdf" class="w-100" style="height:620px" aria-label="Original PDF">
+                    <p class="small">PDF preview unavailable in this browser - <a href="{% url 'document_file' doc.pk %}" target="_blank" rel="noopener">open the original</a>.</p></object>
+                {% else %}<pre class="doc-text">{{ doc.extracted_text }}</pre>{% endif %}
+            </div>
+        </div>
+        <div class="icu-card mb-3">
+            <div class="icu-card-h"><span><i class="bi bi-text-paragraph"></i> Extracted text <span class="sev sev-unverified">machine output · unverified</span></span>
+                {% if doc.content_type != 'text/plain' %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="extract">
+                    <button class="btn btn-sm btn-outline-secondary" type="submit"><i class="bi bi-arrow-repeat"></i> Re-run extraction</button></form>{% endif %}</div>
+            <div class="icu-card-b">
+                <div class="small mb-2"><b>Status:</b> {{ doc.get_extraction_status_display }}{% if doc.extraction_engine %} · engine: {{ doc.extraction_engine }}{% endif %}
+                    {% if doc.extracted_at %} · {{ doc.extracted_at|date:"d M H:i" }}{% endif %}
+                    {% if s.quality.chars %} · {{ s.quality.chars }} characters, {{ s.quality.alnum_ratio }} readable ratio{% endif %}
+                    {% if s.quality.note %}<br>{{ s.quality.note }}{% endif %}
+                    {% if doc.extraction_error %}<br><span class="text-danger">{{ doc.extraction_error }}</span>{% endif %}</div>
+                {% if doc.extraction_status == 'ocr_low_quality' or doc.extraction_status == 'no_text' or doc.extraction_status == 'unavailable' or doc.extraction_status == 'failed' %}
+                <div class="alert alert-warning py-2 small">Automatic extraction is not reliable for this file. Read the original and enter the information manually.</div>{% endif %}
+                {% if doc.extracted_text %}<pre class="doc-text">{{ doc.extracted_text }}</pre>{% else %}<div class="empty-state py-2">No text extracted.</div>{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-6">
+        <div class="icu-card mb-3">
+            <div class="icu-card-h"><span><i class="bi bi-lightbulb"></i> Suggested fields <span class="sev sev-unverified">unverified</span></span><span class="small text-muted">copied from the text by rules - not interpreted</span></div>
+            <div class="icu-card-b small">
+                {% if s.document_type %}<div><b>Type:</b> {{ s.document_type.value }} ({{ s.document_type.confidence }}{% if s.document_type.evidence %}: {{ s.document_type.evidence|join:", " }}{% endif %})</div>{% endif %}
+                {% if s.dates %}<div><b>Dates found:</b> {% for d in s.dates %}{{ d.raw }}{% if d.ambiguous %} <span class="sev sev-warning">ambiguous day/month</span>{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+                <div><b>Diagnosis lines:</b> {{ s.diagnoses|join:" | "|default:"none found" }}</div>
+                <div><b>Allergy lines:</b> {{ s.allergies|join:" | "|default:"none found (this is not evidence of no allergies)" }}</div>
+                <div><b>Medication lines:</b> {{ s.medications|join:" | "|default:"none found" }}</div>
+                <div><b>Lab lines:</b> {% for r in s.lab_results %}{{ r.line }}{% if not forloop.last %} | {% endif %}{% empty %}none found{% endfor %}</div>
+                {% if not s.document_type %}<div class="text-muted">No suggestions - no text was extracted.</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="icu-card mb-3">
+            <div class="icu-card-h"><span><i class="bi bi-check2-square"></i> {% if doc.review_status == 'confirmed' %}Confirmed information{% else %}Review &amp; confirm{% endif %}</span></div>
+            <div class="icu-card-b">
+                {% if can_confirm %}
+                {% if prefilled %}<div class="alert alert-info py-2 small"><i class="bi bi-info-circle"></i> Fields below are <b>pre-filled from unverified suggestions</b>. Correct or delete anything that does not match the original before confirming.</div>{% endif %}
+                <form method="post" novalidate>
+                    {% csrf_token %}<input type="hidden" name="action" value="confirm">
+                    {% if review_form.non_field_errors %}<div class="alert alert-danger py-2">{{ review_form.non_field_errors }}</div>{% endif %}
+                    <div class="row g-2">
+                        {% for f in review_form %}{% if f.name not in 'checked_against_original append_allergies append_history' %}
+                        <div class="{% if f.name in 'document_type title document_date source_facility' %}col-md-6{% else %}col-12{% endif %}">
+                            <label class="form-label small mb-0" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}
+                            {% for e in f.errors %}<div class="form-text text-danger">{{ e }}</div>{% endfor %}
+                        </div>{% endif %}{% endfor %}
+                    </div>
+                    <div class="form-check mt-2">{{ review_form.append_allergies }}<label class="form-check-label small" for="{{ review_form.append_allergies.id_for_label }}">{{ review_form.append_allergies.label }}</label></div>
+                    <div class="form-check">{{ review_form.append_history }}<label class="form-check-label small" for="{{ review_form.append_history.id_for_label }}">{{ review_form.append_history.label }}</label></div>
+                    <div class="form-check mt-2">{{ review_form.checked_against_original }}<label class="form-check-label fw-semibold" for="{{ review_form.checked_against_original.id_for_label }}">{{ review_form.checked_against_original.label }}</label>
+                        {% for e in review_form.checked_against_original.errors %}<div class="form-text text-danger">Confirm that you checked the values against the original.</div>{% endfor %}</div>
+                    <button class="btn btn-success mt-3" type="submit" id="confirm-doc"><i class="bi bi-check2-all"></i> {% if doc.review_status == 'confirmed' %}Update confirmed information{% else %}Confirm document{% endif %}</button>
+                </form>
+                {% else %}
+                {% if doc.review_status == 'confirmed' %}
+                <dl class="small mb-0">
+                    <dt>Summary</dt><dd class="prewrap">{{ doc.confirmed_summary|default:"-" }}</dd>
+                    <dt>Diagnoses</dt><dd class="prewrap">{{ doc.confirmed_diagnoses|default:"-" }}</dd>
+                    <dt>Medications</dt><dd class="prewrap">{{ doc.confirmed_medications|default:"-" }}</dd>
+                    <dt>Allergies</dt><dd class="prewrap">{{ doc.confirmed_allergies|default:"Not recorded in this document" }}</dd>
+                    <dt>Laboratory results</dt><dd class="prewrap">{{ doc.confirmed_lab_results|default:"-" }}</dd>
+                </dl>
+                {% else %}<div class="small text-muted"><i class="bi bi-lock"></i> Clinical content is confirmed by doctors or nurses. Administrators can reject documents (for example, wrong patient) and oversee the queue.</div>{% endif %}
+                {% endif %}
+            </div>
+        </div>
+
+        {% if doc.review_status != 'rejected' %}
+        <div class="icu-card mb-3"><div class="icu-card-h"><span><i class="bi bi-x-octagon"></i> Reject</span><span class="small text-muted">wrong patient, unreadable, duplicate…</span></div>
+            <div class="icu-card-b"><form method="post" class="d-flex gap-2" novalidate>{% csrf_token %}<input type="hidden" name="action" value="reject">
+                {{ reject_form.note }}<button class="btn btn-outline-danger" type="submit">Reject</button></form>
+                {% for e in reject_form.note.errors %}<div class="form-text text-danger">{{ e }}</div>{% endfor %}
+                <div class="form-text">The file is kept for audit; it is excluded from the patient's record summary.</div></div></div>
+        {% endif %}
+
+        <div class="icu-card"><div class="icu-card-h"><span><i class="bi bi-journal-check"></i> Document audit trail</span></div>
+            <div class="table-responsive"><table class="table table-sm table-icu mb-0"><tbody>
+                {% for a in audit %}<tr><td class="text-nowrap small">{{ a.at|date:"d M H:i:s" }}</td><td class="small">{{ a.get_action_display }}</td><td class="small">{{ a.actor|person|default:"system" }}</td><td class="small text-muted">{{ a.detail }}</td></tr>{% endfor %}
+            </tbody></table></div></div>
+    </div>
+</div>
+{% endblock %}

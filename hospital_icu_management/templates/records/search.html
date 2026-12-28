@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Patient records - CarePulse{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h2 class="icu-page-title"><i class="bi bi-folder2-open"></i> Patient record hub</h2>
+        <div class="icu-subtitle">Find a patient by internal patient ID, name, phone number or date of birth, then open the complete record and timeline.</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-primary btn-sm" href="{% url 'document_upload' %}"><i class="bi bi-cloud-upload"></i> Upload document</a>
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'document_list' %}?status=pending"><i class="bi bi-inboxes"></i> Review queue
+            {% if pending_count %}<span class="badge text-bg-warning">{{ pending_count }}</span>{% endif %}</a>
+        {% if user_role == 'admin' %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'duplicates_review' %}"><i class="bi bi-people"></i> Duplicate review
+            {% if open_flags %}<span class="badge text-bg-danger">{{ open_flags }}</span>{% endif %}</a>{% endif %}
+    </div>
+</div>
+
+<form method="get" class="icu-card mb-3" role="search">
+    <div class="icu-card-b d-flex flex-wrap gap-2 align-items-center">
+        <input class="form-control form-control-lg flex-grow-1" style="min-width:260px" name="q" value="{{ q }}" autofocus
+               placeholder="e.g. DEMO-ICU-002, Rohan Demo, 9876543210 or 03/09/1959" aria-label="Search patients" minlength="2">
+        <div class="form-check ms-1">
+            <input class="form-check-input" type="checkbox" name="admitted" value="1" id="adm" {% if admitted %}checked{% endif %}>
+            <label class="form-check-label" for="adm">Admitted to ICU only</label>
+        </div>
+        <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-search"></i> Search</button>
+    </div>
+</form>
+
+{% if too_short %}<div class="alert alert-secondary py-2">Enter at least 2 characters.</div>{% endif %}
+
+{% if q and not too_short %}
+<div class="icu-card mb-3">
+    <div class="icu-card-h"><span>{{ rows|length }} result{{ rows|length|pluralize }} for “{{ q }}”</span>
+        <span class="small text-muted">Check identity (ID, date of birth, gender) before opening or attaching a document</span></div>
+    <div class="table-responsive">
+        <table class="table table-icu mb-0 align-middle">
+            <thead><tr><th>Patient ID</th><th>Name</th><th>Date of birth</th><th>Gender</th><th>Status</th><th>Records</th><th>Identity checks</th><th></th></tr></thead>
+            <tbody>
+            {% for r in rows %}
+            <tr>
+                <td class="fw-semibold">{{ r.p.patient_id }}</td>
+                <td>{{ r.p.first_name }} {{ r.p.last_name }}{% if r.p.patient_id|slice:':5' == 'DEMO-' %} <span class="badge text-bg-light border fw-normal">Synthetic demo</span>{% endif %}</td>
+                <td>{{ r.p.date_of_birth|date:"d M Y" }} <span class="small text-muted">({{ r.p.age }} y)</span></td>
+                <td>{{ r.p.get_gender_display }}</td>
+                <td>{% if r.p.is_admitted %}<span class="sev sev-acknowledged">In ICU {{ r.p.room_number }}</span>{% else %}<span class="sev sev-resolved">Not admitted</span>{% endif %}</td>
+                <td class="small">{{ r.documents }} document{{ r.documents|pluralize }}{% if r.pending %} · <span class="text-warning-emphasis">{{ r.pending }} to review</span>{% endif %}</td>
+                <td class="small">
+                    {% if r.same_name %}<div><span class="sev sev-warning"><i class="bi bi-exclamation-triangle"></i>Same name as another result</span></div>{% endif %}
+                    {% for other, reason in r.dups %}<div><span class="sev sev-critical"><i class="bi bi-people"></i>Possible duplicate</span> of {{ other.patient_id }} - {{ reason }}</div>{% endfor %}
+                    {% if not r.same_name and not r.dups %}<span class="text-muted">No conflicts found</span>{% endif %}
+                </td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-sm btn-primary" href="{% url 'patient_record' r.p.pk %}"><i class="bi bi-folder2-open"></i> Open record</a>
+                    <a class="btn btn-sm btn-outline-secondary" href="{% url 'document_upload' %}?patient={{ r.p.pk }}" title="Attach a document to this patient"><i class="bi bi-paperclip"></i></a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" class="empty-state"><i class="bi bi-person-x"></i>No patient matches. Check the ID or spelling{% if user_can_manage_patients %}, or <a href="{% url 'patient_create' %}">register a new patient</a>{% endif %}.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="icu-card">
+    <div class="icu-card-h"><span><i class="bi bi-clock-history"></i> Recently uploaded documents</span><a class="small" href="{% url 'document_list' %}">All documents</a></div>
+    <div class="table-responsive"><table class="table table-sm table-icu mb-0">
+        <thead><tr><th>Uploaded</th><th>Patient</th><th>Document</th><th>Extraction</th><th>Review</th></tr></thead>
+        <tbody>{% for d in recent_documents %}
+        <tr><td class="text-nowrap">{{ d.uploaded_at|date:"d M H:i" }}</td>
+            <td><a href="{% url 'patient_record' d.patient_id %}">{{ d.patient.first_name }} {{ d.patient.last_name }}</a> <span class="small text-muted">{{ d.patient.patient_id }}</span></td>
+            <td><a href="{% url 'document_detail' d.pk %}">{{ d.display_title }}</a></td>
+            <td class="small">{{ d.get_extraction_status_display }}</td>
+            <td><span class="sev sev-doc-{{ d.review_status }}">{{ d.get_review_status_display }}</span></td></tr>
+        {% empty %}<tr><td colspan="5" class="empty-state">No documents uploaded yet.</td></tr>{% endfor %}</tbody>
+    </table></div>
+</div>
+{% endblock %}

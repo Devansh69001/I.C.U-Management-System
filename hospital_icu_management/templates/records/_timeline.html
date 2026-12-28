@@ -1,0 +1,21 @@
+<ol class="tl{% if compact %} tl-compact{% endif %}">
+{% for e in events %}
+    {% ifchanged e.at|date:"Ymd" %}{% if not compact %}<li class="tl-day">{{ e.at|date:"l, d M Y" }}</li>{% endif %}{% endifchanged %}
+    <li class="tl-item tl-{{ e.category }} tl-sev-{{ e.severity|default:'none' }}">
+        <div class="tl-dot"><i class="bi {% if e.category == 'alert' %}bi-bell-fill{% elif e.category == 'document' %}bi-file-earmark-text{% elif e.category == 'medication' %}bi-capsule{% elif e.category == 'admission' %}bi-door-open{% elif e.category == 'note' %}bi-journal-text{% elif e.kind == 'abnormal' %}bi-exclamation-triangle-fill{% else %}bi-activity{% endif %}"></i></div>
+        <div class="tl-body">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <div><span class="tl-time tabular">{{ e.at|date:"d M H:i" }}</span>
+                    {% if e.link %}<a class="fw-semibold" href="{{ e.link }}">{{ e.title }}</a>{% else %}<span class="fw-semibold">{{ e.title }}</span>{% endif %}
+                    {% if e.severity == 'critical' %}<span class="sev sev-critical">High priority</span>{% elif e.severity == 'warning' %}<span class="sev sev-warning">Warning</span>{% endif %}</div>
+                <span class="small text-muted">{{ e.ref }}</span>
+            </div>
+            {% if e.detail %}<div class="small">{{ e.detail }}</div>{% endif %}
+            {% if e.extra.findings %}<div class="small text-danger-emphasis">Outside limits: {{ e.extra.findings|join:"; " }}</div>{% endif %}
+            <div class="small text-muted">Source: {{ e.source }}{% if e.actor %} · by {{ e.actor }}{% endif %}</div>
+        </div>
+    </li>
+{% empty %}
+    <li class="empty-state">No events recorded for this selection.</li>
+{% endfor %}
+</ol>

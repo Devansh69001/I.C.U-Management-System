@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}{{ patient.first_name }} {{ patient.last_name }} - Patient record - CarePulse{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <div class="small"><a href="{% url 'records_search' %}"><i class="bi bi-arrow-left"></i> Patient record hub</a></div>
+        <h2 class="icu-page-title mb-1">{{ patient.first_name }} {{ patient.last_name }}
+            {% if patient.patient_id|slice:':5' == 'DEMO-' %}<span class="badge text-bg-light border fs-6 fw-normal align-middle">Synthetic demo patient</span>{% endif %}</h2>
+        <div class="identity-strip">
+            <span><b>Patient ID</b> {{ patient.patient_id }}</span>
+            <span><b>Internal #</b> {{ patient.pk }}</span>
+            <span><b>DOB</b> {{ patient.date_of_birth|date:"d M Y" }} ({{ patient.age }} y)</span>
+            <span><b>Gender</b> {{ patient.get_gender_display }}</span>
+            <span><b>Blood group</b> {{ patient.blood_group|default:"Not documented" }}</span>
+            <span><b>Status</b> {% if patient.is_admitted %}In ICU · {{ patient.room_number|default:"no room" }}{% else %}Not admitted{% endif %}</span>
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary btn-sm" href="{% url 'patient_timeline' patient.pk %}"><i class="bi bi-clock-history"></i> Full timeline</a>
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'patient_monitor' patient.pk %}"><i class="bi bi-heart-pulse"></i> Monitoring</a>
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'document_upload' %}?patient={{ patient.pk }}"><i class="bi bi-cloud-upload"></i> Upload document</a>
+        {% if user_can_manage_patients %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'patient_update' patient.pk %}"><i class="bi bi-pencil"></i> Edit demographics</a>{% endif %}
+    </div>
+</div>
+
+{% if dups %}
+<div class="alert alert-warning py-2">
+    <b><i class="bi bi-people"></i> Possible duplicate record{{ dups|pluralize }}.</b> Records are never merged automatically - flag for administrator review if appropriate.
+    {% for other, reason in dups %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+        <span>{{ other.first_name }} {{ other.last_name }} · {{ other.patient_id }} · DOB {{ other.date_of_birth|date:"d M Y" }} - <i>{{ reason }}</i></span>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'patient_record' other.pk %}">Open</a>
+        <form method="post" action="{% url 'flag_duplicate' patient.pk %}" class="d-inline">{% csrf_token %}
+            <input type="hidden" name="other" value="{{ other.pk }}"><input type="hidden" name="reason" value="{{ reason }}">
+            <button class="btn btn-sm btn-warning" type="submit"><i class="bi bi-flag"></i> Flag for review</button></form>
+    </div>{% endfor %}
+</div>
+{% endif %}
+{% for f in flags %}
+<div class="alert alert-secondary py-2 small"><i class="bi bi-flag"></i> Duplicate flag #{{ f.pk }} ({{ f.patient_a.patient_id }} / {{ f.patient_b.patient_id }}): <b>{{ f.get_status_display }}</b>{% if f.review_note %} - “{{ f.review_note }}”{% endif %}</div>
+{% endfor %}
+
+<div class="row g-3 mb-3">
+    <div class="col-xl-4">
+        <div class="icu-card mb-3"><div class="icu-card-h"><span><i class="bi bi-shield-exclamation"></i> Allergies</span></div>
+            <div class="icu-card-b">
+                {% if allergies %}<div class="prewrap">{{ allergies }}</div>
+                {% else %}<div class="not-documented"><i class="bi bi-question-circle"></i> Not documented - this does <b>not</b> mean “no known allergies”.</div>{% endif %}
+                {% for d in confirmed_allergies %}<div class="src-item"><span class="src-tag">Confirmed in document #{{ d.pk }} · {{ d.reviewed_by|person }} · {{ d.reviewed_at|date:"d M Y" }}</span><div class="prewrap">{{ d.confirmed_allergies }}</div></div>{% endfor %}
+            </div></div>
+        <div class="icu-card mb-3"><div class="icu-card-h"><span><i class="bi bi-journal-medical"></i> Medical history &amp; diagnoses</span></div>
+            <div class="icu-card-b">
+                {% if history %}<div class="prewrap">{{ history }}</div>{% else %}<div class="not-documented"><i class="bi bi-question-circle"></i> Medical history not documented.</div>{% endif %}
+                {% for d in confirmed_diagnoses %}<div class="src-item"><span class="src-tag">Document #{{ d.pk }} ({{ d.get_document_type_display }}{% if d.document_date %}, {{ d.document_date|date:"d M Y" }}{% endif %}) · confirmed</span><div class="prewrap">{{ d.confirmed_diagnoses }}</div></div>{% endfor %}
+            </div></div>
+        <div class="icu-card"><div class="icu-card-h"><span><i class="bi bi-capsule"></i> Current medications (patient record)</span></div>
+            <div class="icu-card-b">{% if medications %}<div class="prewrap">{{ medications }}</div>{% else %}<div class="not-documented"><i class="bi bi-question-circle"></i> Not documented.</div>{% endif %}</div></div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="icu-card mb-3"><div class="icu-card-h"><span><i class="bi bi-heart-pulse"></i> Current monitoring status</span><a class="small" href="{% url 'patient_monitor' patient.pk %}">Open monitor</a></div>
+            <div class="icu-card-b">
+                <div class="mb-2"><span class="sev sev-{{ evaluation.status }}">{{ evaluation.status|capfirst|cut:"_" }}</span>
+                    <span class="small text-muted">{% if latest %}last observation {{ latest.timestamp|date:"d M H:i" }} · {{ latest.get_source_display }}{% else %}no observations recorded{% endif %} · {{ reading_count }} reading{{ reading_count|pluralize }} on file</span></div>
+                <ul class="small mb-0">{% for x in evaluation.explanation|slice:":4" %}<li>{{ x }}</li>{% endfor %}</ul>
+            </div></div>
+        <div class="icu-card mb-3"><div class="icu-card-h"><span><i class="bi bi-bell"></i> Active alerts</span><a class="small" href="{% url 'alerts_list' %}?q={{ patient.patient_id }}">Alert history</a></div>
+            <div class="icu-card-b d-flex flex-column gap-2">
+                {% for a in active_alerts %}
+                <div class="alert-row sv-{{ a.severity }}"><span class="sev sev-{{ a.severity }}">{{ a.get_severity_display }}</span> <span class="sev sev-{{ a.state }}">{{ a.get_state_display }}</span>
+                    <div class="small mt-1">{{ a.reason }}</div><div class="small text-muted">raised {{ a.triggered_at|date:"d M H:i" }}</div></div>
+                {% empty %}<div class="empty-state py-2">No active alerts.</div>{% endfor %}
+            </div></div>
+        <div class="icu-card"><div class="icu-card-h"><span><i class="bi bi-door-open"></i> Admissions &amp; discharges</span></div>
+            <div class="icu-card-b small">
+                <div>Patient record: admitted {{ patient.admission_date|date:"d M Y H:i"|default:"- (not recorded)" }} · discharged {{ patient.discharge_date|date:"d M Y H:i"|default:"- (not recorded)" }}</div>
+                {% for ad in admissions %}<div class="src-item"><a href="{% url 'nurse:admission_detail' ad.pk %}">{{ ad.admission_date_time|date:"d M Y H:i" }}</a> · {{ ad.get_admission_type_display }} · room {{ ad.room_number }} bed {{ ad.bed_number }} · recorded by {{ ad.nurse.user|person }}</div>
+                {% empty %}<div class="text-muted mt-1">No admission records.</div>{% endfor %}
+            </div></div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="icu-card mb-3"><div class="icu-card-h"><span><i class="bi bi-capsule-pill"></i> Prescriptions</span><span class="small text-muted">{{ prescriptions|length }}</span></div>
+            <div class="icu-card-b small">{% for rx in prescriptions %}<div class="src-item"><a href="{% url 'prescription_detail' rx.pk %}">{{ rx.medicine_name }}</a> {{ rx.dosage }} · {{ rx.frequency }} · {{ rx.get_route_display }}<br><span class="text-muted">Dr {{ rx.doctor.user|person }} · {{ rx.created_at|date:"d M Y" }}</span></div>
+                {% empty %}<div class="text-muted">No prescriptions recorded in CarePulse.</div>{% endfor %}</div></div>
+        <div class="icu-card mb-3"><div class="icu-card-h"><span><i class="bi bi-clipboard-pulse"></i> Treatment plans</span></div>
+            <div class="icu-card-b small">{% for t in plans %}<div class="src-item"><a href="{% url 'treatment_plan_detail' t.pk %}">{{ t.treatment_type }}</a> · {{ t.get_status_display }} · priority {{ t.priority }}<br><span class="text-muted">Dr {{ t.doctor.user|person }} · from {{ t.start_date|date:"d M Y" }}</span></div>
+                {% empty %}<div class="text-muted">No treatment plans recorded.</div>{% endfor %}</div></div>
+        <div class="icu-card"><div class="icu-card-h"><span><i class="bi bi-clipboard2-data"></i> Confirmed laboratory results</span></div>
+            <div class="icu-card-b small">{% for d in confirmed_labs %}<div class="src-item"><span class="src-tag">Document #{{ d.pk }}{% if d.document_date %} · {{ d.document_date|date:"d M Y" }}{% endif %}{% if d.source_facility %} · {{ d.source_facility }}{% endif %}</span><div class="prewrap">{{ d.confirmed_lab_results }}</div></div>
+                {% empty %}<div class="text-muted">No confirmed laboratory results. Unconfirmed OCR values are never shown here.</div>{% endfor %}</div></div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-xl-6">
+        <div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-files"></i> Documents</span>
+            <span class="small text-muted">{{ doc_counts.confirmed|default:0 }} confirmed · {{ doc_counts.pending|default:0 }} awaiting review · {{ doc_counts.rejected|default:0 }} rejected</span></div>
+            <div class="table-responsive"><table class="table table-sm table-icu mb-0">
+                <thead><tr><th>Document</th><th>Dated</th><th>Uploaded</th><th>Review</th></tr></thead>
+                <tbody>{% for d in documents %}
+                <tr><td><a href="{% url 'document_detail' d.pk %}">{{ d.display_title }}</a><div class="small text-muted">{{ d.get_document_type_display }} · {{ d.get_source_display }}</div></td>
+                    <td class="small">{{ d.document_date|date:"d M Y"|default:"-" }}</td>
+                    <td class="small">{{ d.uploaded_at|date:"d M H:i" }}<br>{{ d.uploaded_by|person }}</td>
+                    <td><span class="sev sev-doc-{{ d.review_status }}">{{ d.get_review_status_display }}</span></td></tr>
+                {% empty %}<tr><td colspan="4" class="empty-state"><i class="bi bi-file-earmark"></i>No documents yet. <a href="{% url 'document_upload' %}?patient={{ patient.pk }}">Upload the first one</a>.</td></tr>{% endfor %}</tbody>
+            </table></div></div>
+    </div>
+    <div class="col-xl-6">
+        <div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-clock-history"></i> Latest events</span><a class="small" href="{% url 'patient_timeline' patient.pk %}">Full timeline &amp; filters</a></div>
+            <div class="icu-card-b">{% include 'records/_timeline.html' with events=events compact=True %}</div></div>
+    </div>
+</div>
+{% endblock %}

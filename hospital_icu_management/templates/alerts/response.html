@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Alert response tracker - CarePulse{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h2 class="icu-page-title"><i class="bi bi-stopwatch"></i> Alert response tracker</h2>
+        <div class="icu-subtitle">Measured from recorded alert timestamps. Targets are <b>configurable demonstration targets</b>
+            (high priority: acknowledge ≤ {{ r.targets.critical.acknowledge }} min, resolve ≤ {{ r.targets.critical.resolve }} min ·
+            warning: ≤ {{ r.targets.warning.acknowledge }} / {{ r.targets.warning.resolve }} min) - not clinical standards.</div>
+    </div>
+    <form method="get" class="d-flex gap-2">
+        <select name="days" class="form-select form-select-sm" aria-label="Period">{% for d, l in ranges.items %}<option value="{{ d }}" {% if d == r.days %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+        <select name="severity" class="form-select form-select-sm" aria-label="Severity"><option value="">Any severity</option>
+            <option value="critical" {% if r.severity == 'critical' %}selected{% endif %}>High priority</option>
+            <option value="warning" {% if r.severity == 'warning' %}selected{% endif %}>Warning</option></select>
+        <button class="btn btn-sm btn-primary" type="submit">Apply</button>
+    </form>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg"><div class="kpi kpi-primary"><div class="kpi-label">Alerts raised</div><div class="kpi-value">{{ r.n }}</div><div class="kpi-note">in the selected period</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi kpi-primary"><div class="kpi-label">Median time to acknowledge</div><div class="kpi-value">{{ r.median_ack|default:"—" }}</div><div class="kpi-note">{{ r.measured_ack }} acknowledged alert{{ r.measured_ack|pluralize }}</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi kpi-primary"><div class="kpi-label">Acknowledged within target</div><div class="kpi-value">{% if r.within_ack_pct is not None %}{{ r.within_ack_pct }}%{% else %}—{% endif %}</div><div class="kpi-note">of acknowledged alerts</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi kpi-primary"><div class="kpi-label">Median time to resolve</div><div class="kpi-value">{{ r.median_resolve|default:"—" }}</div><div class="kpi-note">resolved alerts only</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi kpi-warning"><div class="kpi-label">Unacknowledged now</div><div class="kpi-value">{{ r.unacknowledged|length }}</div><div class="kpi-note">all dates</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi kpi-critical"><div class="kpi-label">Overdue now</div><div class="kpi-value">{{ r.overdue|length }}</div><div class="kpi-note">past acknowledge or resolve target</div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-xl-8"><div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-bar-chart"></i> Daily alerts and median time to acknowledge</span></div>
+        <div class="icu-card-b"><div class="chart-box" style="height:260px"><canvas id="trend" role="img" aria-label="Alerts raised per day and median minutes to acknowledge"></canvas></div>
+            <div class="small text-muted mt-1">Days with no acknowledged alerts show no median (no value is estimated). Includes synthetic demonstration activity.</div></div></div></div>
+    <div class="col-xl-4"><div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-person-check"></i> Acknowledged by</span></div>
+        <div class="table-responsive"><table class="table table-sm table-icu mb-0"><thead><tr><th>Staff member</th><th>Alerts</th><th>Median</th></tr></thead><tbody>
+            {% for name, n, med in r.responders %}<tr><td>{{ name }}</td><td>{{ n }}</td><td>{{ med|default:"—" }}</td></tr>
+            {% empty %}<tr><td colspan="3" class="empty-state">No acknowledgments recorded in this period.</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>
+
+<div class="icu-card"><div class="icu-card-h"><span><i class="bi bi-list-check"></i> Alerts in period</span><a class="small" href="{% url 'alerts_list' %}?state=all">Alert centre</a></div>
+    <div class="table-responsive"><table class="table table-sm table-icu mb-0 align-middle">
+        <thead><tr><th>#</th><th>Patient</th><th>Severity</th><th>State</th><th>Raised</th><th>To acknowledge</th><th>To resolve</th><th>Responsible</th></tr></thead>
+        <tbody>{% for x in r.rows %}{% with a=x.a t=x.t %}
+        <tr><td><a href="{% url 'alerts_list' %}?state=all#alert-{{ a.pk }}">{{ a.pk }}</a></td>
+            <td><a href="{% url 'patient_monitor' a.patient_id %}">{{ a.patient.first_name }} {{ a.patient.last_name }}</a></td>
+            <td><span class="sev sev-{{ a.severity }}">{{ a.get_severity_display }}</span></td>
+            <td><span class="sev sev-{{ a.state }}">{{ a.get_state_display }}</span></td>
+            <td class="small text-nowrap">{{ a.triggered_at|date:"d M H:i" }}</td>
+            <td class="small">{% if t.ack_minutes is not None %}{{ t.ack_minutes }} min {% if t.ack_status == 'late' %}<span class="sev sev-critical">late</span>{% else %}<span class="sev sev-resolved">within target</span>{% endif %}
+                {% elif t.waiting_ack is not None %}waiting {{ t.waiting_ack|floatformat:0 }} min {% if t.ack_status == 'overdue' %}<span class="sev sev-critical">overdue</span>{% endif %}{% else %}—{% endif %}</td>
+            <td class="small">{% if t.resolve_minutes is not None %}{{ t.resolve_minutes }} min {% if t.resolve_status == 'late' %}<span class="sev sev-critical">late</span>{% endif %}
+                {% elif t.resolve_status == 'overdue' %}open {{ t.open_for|floatformat:0 }} min <span class="sev sev-critical">overdue</span>{% else %}open{% endif %}</td>
+            <td class="small">{{ a.acknowledged_by|person|default:"—" }}{% if a.resolved_by %}<br><span class="text-muted">resolved: {{ a.resolved_by|person }}</span>{% endif %}</td></tr>
+        {% endwith %}{% empty %}<tr><td colspan="8" class="empty-state">No alerts in this period.</td></tr>{% endfor %}</tbody></table></div></div>
+{{ trend_json|json_script:"trend-data" }}
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script>
+(function () {
+    const t = JSON.parse(document.getElementById('trend-data').textContent);
+    if (!window.Chart) return;
+    new Chart(document.getElementById('trend'), {
+        data: {labels: t.map(d => new Date(d.day).toLocaleDateString([], {day: '2-digit', month: 'short'})),
+            datasets: [
+                {type: 'bar', label: 'Alerts raised', data: t.map(d => d.raised), backgroundColor: '#9dbce3', yAxisID: 'y'},
+                {type: 'line', label: 'Median minutes to acknowledge', data: t.map(d => d.median_ack), borderColor: '#b3261e', backgroundColor: '#b3261e', spanGaps: false, yAxisID: 'y2', tension: .2},
+            ]},
+        options: {responsive: true, maintainAspectRatio: false, animation: false,
+            scales: {y: {beginAtZero: true, title: {display: true, text: 'alerts'}, ticks: {precision: 0}},
+                     y2: {position: 'right', beginAtZero: true, title: {display: true, text: 'minutes'}, grid: {drawOnChartArea: false}}}},
+    });
+})();
+</script>
+{% endblock %}

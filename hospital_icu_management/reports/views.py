@@ -8,6 +8,7 @@ from django.db.models import Q
 import json
 from datetime import timedelta
 from django.utils import timezone
+from accounts.permissions import any_role
 
 '''@login_required
 def report_list(request):
@@ -20,7 +21,7 @@ def report_list(request):
         'total_admissions': Admission.objects.count(),
     }
     return render(request, 'reports/report_list.html', context)'''
-@login_required
+@any_role
 def report_list(request):
     # Get all admitted patients
     admitted_patients = Patient.objects.filter(
@@ -32,7 +33,7 @@ def report_list(request):
     }
     return render(request, 'reports/report_list.html', context)
 
-@login_required
+@any_role
 def patient_vitals_detail(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
     

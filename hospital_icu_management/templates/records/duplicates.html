@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Duplicate review - CarePulse{% endblock %}
+{% block content %}
+<div class="mb-3">
+    <h2 class="icu-page-title"><i class="bi bi-people"></i> Possible duplicate patient records</h2>
+    <div class="icu-subtitle">Flags raised by staff. Review outcomes are documented only - <b>CarePulse never merges or deletes patient records automatically.</b>
+        A confirmed duplicate must be consolidated through a separate, deliberate administrative process (not implemented in this prototype).</div>
+</div>
+<div class="d-flex flex-column gap-3">
+{% for f in flags %}
+<div class="icu-card">
+    <div class="icu-card-h"><span>Flag #{{ f.pk }} · <span class="sev {% if f.status == 'open' %}sev-warning{% else %}sev-resolved{% endif %}">{{ f.get_status_display }}</span></span>
+        <span class="small text-muted">flagged {{ f.flagged_at|date:"d M Y H:i" }} by {{ f.flagged_by|person }} · {{ f.reason }}</span></div>
+    <div class="icu-card-b">
+        <div class="row g-3">
+            {% with a=f.patient_a b=f.patient_b %}
+            <div class="col-md-6"><div class="identity-card"><b><a href="{% url 'patient_record' a.pk %}">{{ a.first_name }} {{ a.last_name }}</a></b>
+                <div class="identity-strip mt-1"><span><b>ID</b> {{ a.patient_id }}</span><span><b>DOB</b> {{ a.date_of_birth|date:"d M Y" }}</span><span><b>Gender</b> {{ a.get_gender_display }}</span><span><b>Phone</b> {{ a.phone }}</span><span><b>Created</b> {{ a.created_at|date:"d M Y" }}</span></div></div></div>
+            <div class="col-md-6"><div class="identity-card"><b><a href="{% url 'patient_record' b.pk %}">{{ b.first_name }} {{ b.last_name }}</a></b>
+                <div class="identity-strip mt-1"><span><b>ID</b> {{ b.patient_id }}</span><span><b>DOB</b> {{ b.date_of_birth|date:"d M Y" }}</span><span><b>Gender</b> {{ b.get_gender_display }}</span><span><b>Phone</b> {{ b.phone }}</span><span><b>Created</b> {{ b.created_at|date:"d M Y" }}</span></div></div></div>
+            {% endwith %}
+        </div>
+        {% if f.status == 'open' %}
+        <form method="post" class="d-flex flex-wrap gap-2 mt-3">{% csrf_token %}<input type="hidden" name="flag" value="{{ f.pk }}">
+            <input class="form-control form-control-sm" style="max-width:320px" name="note" placeholder="Review note (what you checked)" maxlength="255">
+            <button class="btn btn-sm btn-outline-success" name="status" value="not_duplicate" type="submit">Different patients</button>
+            <button class="btn btn-sm btn-outline-danger" name="status" value="confirmed" type="submit">Same patient (record finding, no merge)</button>
+        </form>
+        {% else %}<div class="small text-muted mt-2">Reviewed {{ f.reviewed_at|date:"d M Y H:i" }} by {{ f.reviewed_by|person }}{% if f.review_note %} - “{{ f.review_note }}”{% endif %}</div>{% endif %}
+    </div>
+</div>
+{% empty %}
+<div class="icu-card"><div class="empty-state"><i class="bi bi-check-circle"></i>No duplicate flags.</div></div>
+{% endfor %}
+</div>
+{% endblock %}

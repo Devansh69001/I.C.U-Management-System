@@ -1,0 +1,52 @@
+{% load carepulse %}
+<div class="row g-3 mb-3">
+    <div class="col-xl-6">
+        <div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-bell"></i> Active &amp; unresolved alerts</span><span class="small text-muted">{{ s.active_alerts|length }}</span></div>
+            <div class="icu-card-b d-flex flex-column gap-2">{% for a in s.active_alerts %}
+                <div class="alert-row sv-{{ a.severity }}"><span class="sev sev-{{ a.severity }}">{% if a.severity == 'critical' %}High priority{% else %}Warning{% endif %}</span>
+                    <span class="sev sev-{{ a.state }}">{{ a.state|capfirst }}</span> <a href="{% url 'patient_monitor' a.patient_id %}">{{ a.patient }}</a>
+                    <div class="small mt-1">{{ a.reason }}</div>
+                    <div class="small text-muted">alert #{{ a.id }} · raised {{ a.triggered_at|isodt|date:"d M H:i" }}{% if a.acknowledged_by %} · acknowledged by {{ a.acknowledged_by }}{% endif %}</div></div>
+            {% empty %}<div class="empty-state py-2">No unresolved alerts.</div>{% endfor %}</div></div>
+    </div>
+    <div class="col-xl-6">
+        <div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-hourglass-split"></i> Stale or missing observations</span></div>
+            <div class="icu-card-b">{% for p in s.stale_or_missing %}
+                <div class="border rounded px-2 py-1 mb-2"><a href="{% url 'patient_monitor' p.id %}"><b>{{ p.name }}</b></a> {{ p.room }} ·
+                    {% if p.status == 'no_data' %}no observations recorded{% else %}last observation {{ p.latest_at|isodt|date:"d M H:i" }} (stale){% endif %}</div>
+            {% empty %}<div class="empty-state py-2">All admitted patients have a current observation.</div>{% endfor %}
+                <div class="small fw-semibold mt-3">Pending items from records</div>
+                <div class="small">{{ s.pending_alerts|length }} unacknowledged alert{{ s.pending_alerts|length|pluralize }} ·
+                    {{ s.pending_documents|length }} document{{ s.pending_documents|length|pluralize }} awaiting review
+                    {% for d in s.pending_documents|slice:":5" %}<br>· <a href="{% url 'document_detail' d.id %}">{{ d.title }}</a> ({{ d.patient }}){% endfor %}</div>
+                <div class="small text-muted mt-1">Free-text tasks are not modelled in this prototype; record follow-ups in the handover notes.</div>
+            </div></div>
+    </div>
+</div>
+<div class="icu-card mb-3"><div class="icu-card-h"><span><i class="bi bi-people"></i> Admitted patients - latest observation</span><span class="small text-muted">{{ s.patients|length }}</span></div>
+    <div class="table-responsive"><table class="table table-sm table-icu mb-0">
+        <thead><tr><th>Patient</th><th>Status</th><th>Last obs</th><th>HR</th><th>SpO₂</th><th>BP</th><th>T °C</th><th>Explanation</th></tr></thead>
+        <tbody>{% for p in s.patients %}<tr>
+            <td><a href="{% url 'patient_monitor' p.id %}">{{ p.name }}</a><div class="small text-muted">{{ p.room }} · {{ p.code }}</div></td>
+            <td><span class="sev sev-{{ p.status }}">{{ p.status|capfirst }}</span></td>
+            <td class="small">{{ p.latest_at|isodt|date:"d M H:i"|default:"-" }}</td>
+            <td>{{ p.vitals.heart_rate|default_if_none:"—" }}</td><td>{{ p.vitals.oxygen_saturation|default_if_none:"—" }}</td>
+            <td>{% if p.vitals.blood_pressure_systolic %}{{ p.vitals.blood_pressure_systolic }}/{{ p.vitals.blood_pressure_diastolic }}{% else %}—{% endif %}</td>
+            <td>{{ p.vitals.temperature|default_if_none:"—" }}</td>
+            <td class="small">{{ p.explanation|first }}</td></tr>
+        {% empty %}<tr><td colspan="8" class="empty-state">No admitted patients.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="row g-3">
+    <div class="col-xl-6">
+        <div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-exclamation-triangle"></i> Abnormal readings in this period</span><span class="small text-muted">{{ s.abnormal_readings|length }}</span></div>
+            <div class="table-responsive" style="max-height:360px"><table class="table table-sm table-icu mb-0"><tbody>
+                {% for r in s.abnormal_readings %}<tr><td class="text-nowrap small">{{ r.at|isodt|date:"d M H:i" }}</td><td class="small">{{ r.patient }}</td>
+                    <td class="small">{% for f in r.findings %}<span class="sev sev-{{ f.severity }}">{{ f.text }}</span> {% endfor %}</td><td class="small text-muted">reading #{{ r.reading_id }} · {{ r.source }}</td></tr>
+                {% empty %}<tr><td class="empty-state">No abnormal readings recorded in this period.</td></tr>{% endfor %}</tbody></table></div></div>
+    </div>
+    <div class="col-xl-6">
+        <div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-person-check"></i> Recorded staff actions in this period</span><span class="small text-muted">{{ s.actions|length }}</span></div>
+            <div class="table-responsive" style="max-height:360px"><table class="table table-sm table-icu mb-0"><tbody>
+                {% for a in s.actions %}<tr><td class="text-nowrap small">{{ a.at|isodt|date:"d M H:i" }}</td><td class="small">{{ a.what }}</td><td class="small">{{ a.patient }}</td><td class="small text-muted">{{ a.by }} · {{ a.ref }}</td></tr>
+                {% empty %}<tr><td class="empty-state">No staff actions recorded in this period.</td></tr>{% endfor %}</tbody></table></div></div>
+    </div>
+</div>

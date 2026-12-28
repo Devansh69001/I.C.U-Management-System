@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}ICU command centre - CarePulse{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h2 class="icu-page-title"><i class="bi bi-heart-pulse"></i> ICU command centre</h2>
+        <div class="icu-subtitle">
+            Database-backed · updated <span id="dash-updated" class="tabular">—</span>
+            · stale after {{ initial.stale_after_minutes }} min without an observation
+            · <span class="badge text-bg-light border"><i class="bi bi-cpu"></i> Simulated monitoring - no bedside device connected</span>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'alerts_list' %}"><i class="bi bi-bell"></i> Alert history</a>
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'realtime_vitals_dashboard' %}"><i class="bi bi-activity"></i> Monitor simulator</a>
+    </div>
+</div>
+
+<div id="dash-error" class="alert alert-warning py-2" role="status" hidden></div>
+
+<div class="row g-3 mb-3" id="kpis">
+    <div class="col-6 col-md-4 col-xl-2"><div class="kpi kpi-primary"><div class="kpi-label">Admitted ICU patients</div><div class="kpi-value" data-kpi="admitted">{{ initial.counts.admitted }}</div><div class="kpi-note">monitored population</div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="kpi kpi-critical"><div class="kpi-label">Critical status</div><div class="kpi-value" data-kpi="st_critical">{{ initial.counts.status.critical }}</div><div class="kpi-note">high-priority finding</div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="kpi kpi-warning"><div class="kpi-label">Warning status</div><div class="kpi-value" data-kpi="st_warning">{{ initial.counts.status.warning }}</div><div class="kpi-note">breach or worsening trend</div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="kpi kpi-stale"><div class="kpi-label">Stale / no data</div><div class="kpi-value" data-kpi="stale">{{ initial.counts.stale_or_missing }}</div><div class="kpi-note">status unknown - needs observation</div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="kpi kpi-critical"><div class="kpi-label">Active alerts</div><div class="kpi-value" data-kpi="active">{{ initial.counts.active_alerts }}</div><div class="kpi-note"><span data-kpi="active_critical">{{ initial.counts.active_critical }}</span> high · <span data-kpi="active_warning">{{ initial.counts.active_warning }}</span> warning</div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="kpi kpi-warning"><div class="kpi-label">Unacknowledged</div><div class="kpi-value" data-kpi="unack">{{ initial.counts.unacknowledged }}</div><div class="kpi-note">awaiting a clinician</div></div></div>
+</div>
+
+<div class="icu-card mb-3">
+    <div class="icu-card-h"><span><i class="bi bi-grid-3x3-gap"></i> Patients by monitoring status</span>
+        <span class="small text-muted">Sorted: critical → warning → stale → no data → stable</span></div>
+    <div class="icu-card-b">
+        <div class="d-flex flex-wrap gap-2 mb-3 align-items-center" id="grid-controls" aria-label="Filter and sort patients">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Status filter">
+                <button type="button" class="btn btn-outline-secondary active" data-filter="all">All</button>
+                <button type="button" class="btn btn-outline-danger" data-filter="critical"><i class="bi bi-exclamation-octagon-fill"></i> Critical</button>
+                <button type="button" class="btn btn-outline-warning" data-filter="warning"><i class="bi bi-exclamation-triangle-fill"></i> Warning</button>
+                <button type="button" class="btn btn-outline-secondary" data-filter="stale"><i class="bi bi-hourglass-split"></i> Stale / no data</button>
+                <button type="button" class="btn btn-outline-success" data-filter="stable"><i class="bi bi-check-circle-fill"></i> Stable</button>
+            </div>
+            <input type="search" class="form-control form-control-sm" style="max-width:220px" id="grid-search" placeholder="Name, room or patient ID" aria-label="Search patients">
+            <select class="form-select form-select-sm" style="width:auto" id="grid-sort" aria-label="Sort">
+                <option value="urgency">Sort: urgency</option><option value="room">Sort: room</option>
+                <option value="name">Sort: name</option><option value="age">Sort: oldest observation first</option>
+            </select>
+            <span class="small text-muted" id="grid-count"></span>
+        </div>
+        <div class="row g-3" id="patient-grid" aria-live="polite"></div>
+        <div id="patient-empty" class="empty-state" hidden>
+            <i class="bi bi-person-x"></i>
+            No patients are marked as admitted to the ICU.<br>
+            Load the fictional demonstration data with <code>python manage.py seed_icu_demo</code>,
+            or admit a patient (Patients → Edit → "Admitted to ICU").
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-xl-7">
+        <div class="icu-card h-100">
+            <div class="icu-card-h"><span><i class="bi bi-bell"></i> Recent alert history</span><a class="small" href="{% url 'alerts_list' %}?state=all">View all</a></div>
+            <div class="table-responsive">
+                <table class="table table-sm table-icu mb-0">
+                    <thead><tr><th>Raised</th><th>Patient</th><th>Severity</th><th>Reason</th><th>State</th></tr></thead>
+                    <tbody id="recent-alerts"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="icu-card h-100">
+            <div class="icu-card-h"><span><i class="bi bi-clipboard2-pulse"></i> Recent vital-sign readings</span></div>
+            <div class="table-responsive">
+                <table class="table table-sm table-icu mb-0">
+                    <thead><tr><th>Time</th><th>Patient</th><th>HR</th><th>SpO₂</th><th>BP</th><th>T °C</th><th>Source</th></tr></thead>
+                    <tbody id="recent-readings"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{ initial_json|json_script:"dash-initial" }}
+<div id="dash-config" hidden data-api="{% url 'monitoring_dashboard_api' %}" data-patient-url="{% url 'patient_monitor' 0 %}"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/icu_common.js' %}?v={{ asset_version }}"></script>
+<script src="{% static 'js/icu_dashboard.js' %}?v={{ asset_version }}"></script>
+{% endblock %}

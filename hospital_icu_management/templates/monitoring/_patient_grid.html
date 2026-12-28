@@ -1,0 +1,15 @@
+<div class="icu-card mb-3">
+    <div class="icu-card-h"><span><i class="bi bi-grid-3x3-gap"></i> {{ grid_title|default:"Admitted ICU patients by monitoring status" }}</span>
+        <span class="small text-muted">Live · updated <span id="dash-updated" class="tabular">—</span> · critical → warning → stale → no data → stable</span></div>
+    <div class="icu-card-b">
+        <div id="dash-error" class="alert alert-warning py-2" role="status" hidden></div>
+        <div class="row g-3" id="patient-grid" aria-live="polite"></div>
+        <div id="patient-empty" class="empty-state" hidden>
+            <i class="bi bi-person-x"></i>
+            No patients are currently admitted to the ICU.
+            {% if user_can_manage_patients %}<br><a href="{% url 'patient_create' %}">Register / admit a patient</a>{% endif %}
+        </div>
+    </div>
+</div>
+{{ initial|json_script:"dash-initial" }}
+<div id="dash-config" hidden data-api="{% url 'monitoring_dashboard_api' %}" data-patient-url="{% url 'patient_monitor' 0 %}"></div>

@@ -1,0 +1,14 @@
+<div class="icu-card h-100" data-alert-panel data-filter="{{ panel_filter|default:'all' }}"
+     data-can-manage="{% if user_can_manage_alerts %}1{% else %}0{% endif %}"
+     data-ack-url="{% url 'alert_acknowledge' 0 %}" data-resolve-url="{% url 'alert_resolve' 0 %}"
+     data-patient-url="{% url 'patient_monitor' 0 %}" data-empty-text="{{ panel_empty|default:'No active alerts.' }}">
+    <div class="icu-card-h"><span><i class="bi bi-bell"></i> {{ panel_title|default:"Active alerts" }}
+        <span class="badge text-bg-light border ms-1" data-active-count>…</span></span>
+        <a class="small" href="{% url 'alerts_list' %}">Alert history</a></div>
+    <div class="icu-card-b">
+        <div data-alert-status aria-live="polite"></div>
+        <div class="d-flex flex-column gap-2 alert-panel-list" data-alert-list>
+            <div class="empty-state"><span class="spinner-border spinner-border-sm"></span> Loading alerts…</div>
+        </div>
+    </div>
+</div>

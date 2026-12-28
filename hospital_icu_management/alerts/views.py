@@ -1,9 +1,5 @@
 # alerts/views.py
-from django.shortcuts import render
-from patients.models import Patient
-
-
-def alerts_list(request):
-    # Only fetch patients with "Critical" status (case-insensitive)
-    critical_patients = Patient.objects.filter(status__iexact='Critical')
-    return render(request, 'alerts/alerts_list.html', {'alerts': critical_patients})
+# The alert list now shows real Alert records produced by the monitoring engine
+# (previously it listed patients whose free-text status was "Critical" and read
+# fields that no longer exist on Patient).
+from monitoring.views import alert_list as alerts_list  # noqa: F401

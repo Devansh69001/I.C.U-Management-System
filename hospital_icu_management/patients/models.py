@@ -55,7 +55,22 @@ class VitalReading(models.Model):
     oxygen_saturation = models.IntegerField(null=True, blank=True)  # SpO2 percentage
     heart_rate = models.IntegerField(null=True, blank=True)  # BPM
     temperature = models.DecimalField(max_digits=4, decimal_places=1, null=True, blank=True)  # Celsius
-    
+
+    SOURCE_UNKNOWN = 'unknown'
+    SOURCE_MANUAL = 'manual'
+    SOURCE_SIMULATOR = 'simulator'
+    SOURCE_DEMO = 'demo_seed'
+    SOURCE_CHOICES = [
+        (SOURCE_UNKNOWN, 'Unknown / legacy'),
+        (SOURCE_MANUAL, 'Manual entry'),
+        (SOURCE_SIMULATOR, 'Simulated monitor'),
+        (SOURCE_DEMO, 'Synthetic demonstration data'),
+    ]
+    # Provenance, so synthetic/simulated readings are never mistaken for real ones.
+    source = models.CharField(max_length=20, choices=SOURCE_CHOICES, default=SOURCE_UNKNOWN)
+    recorded_by = models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='recorded_vitals')
+
     class Meta:
         ordering = ['-timestamp']
     

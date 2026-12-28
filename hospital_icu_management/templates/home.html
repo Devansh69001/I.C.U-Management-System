@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-header">
     <h2><i class="bi bi-speedometer2"></i> Dashboard</h2>
-    <p class="text-muted">Welcome back, {{ user.get_full_name|default:user.username }}</p>
+    <p class="text-muted">Welcome back, {{ user|person }}</p>
 </div>
 
 <!-- Statistics Cards -->
@@ -89,7 +89,7 @@
                             {% for admission in recent_admissions %}
                             <tr>
                                 <td>{{ admission.patient.first_name }} {{ admission.patient.last_name }}</td>
-                                <td>{{ admission.room_assignment }}</td>
+                                <td>{{ admission.room_number }}</td>
                                 <td>
                                     <span class="badge bg-warning">{{ admission.admission_type }}</span>
                                 </td>

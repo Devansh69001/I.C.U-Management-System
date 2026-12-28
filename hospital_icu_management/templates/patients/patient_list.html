@@ -5,9 +5,9 @@
 <div class="page-header">
     <div class="d-flex justify-content-between align-items-center">
         <h2><i class="bi bi-people"></i> Patients</h2>
-        <a href="{% url 'patient_create' %}" class="btn btn-primary">
+        {% if user_can_manage_patients %}<a href="{% url 'patient_create' %}" class="btn btn-primary">
             <i class="bi bi-plus-circle"></i> Add New Patient
-        </a>
+        </a>{% endif %}
     </div>
 </div>
 
@@ -68,30 +68,36 @@
                         </td>
                         <td>{% if patient.age %}{{ patient.age }}{% else %}-{% endif %}</td>
                         <td>{{ patient.get_gender_display }}</td>
-                        <td><span class="badge bg-danger">{{ patient.blood_type }}</span></td>
+                        <td><span class="badge bg-danger">{{ patient.blood_group }}</span></td>
                         <td>
                             {% if patient.status == 'critical' %}
                                 <span class="badge bg-danger">Critical</span>
                             {% elif patient.status == 'admitted' %}
                                 <span class="badge bg-warning">Admitted</span>
                             {% else %}
-                                <span class="badge bg-success">{{ patient.get_status_display }}</span>
+                                <span class="badge bg-success">{{ patient.status|default:"-"|capfirst }}</span>
                             {% endif %}
                         </td>
                         <td>{{ patient.room_number|default:"-" }}</td>
                         <td>{{ patient.admission_date|date:"M d, Y" }}</td>
                         <td>
                             <div class="btn-group btn-group-sm">
+                                <a href="{% url 'patient_record' patient.id %}" class="btn btn-outline-primary" title="Record hub" aria-label="Record hub">
+                                    <i class="bi bi-folder2-open"></i>
+                                </a>
+                                <a href="{% url 'patient_monitor' patient.id %}" class="btn btn-primary" title="ICU monitor" aria-label="ICU monitor">
+                                    <i class="bi bi-heart-pulse"></i>
+                                </a>
                                 <a href="{% url 'patient_detail' patient.id %}" class="btn btn-info" title="View">
                                     <i class="bi bi-eye"></i>
                                 </a>
-                                <a href="{% url 'patient_update' patient.id %}" class="btn btn-warning" title="Edit">
+                                {% if user_can_manage_patients %}<a href="{% url 'patient_update' patient.id %}" class="btn btn-warning" title="Edit">
                                     <i class="bi bi-pencil"></i>
-                                </a>
-                                <a href="{% url 'patient_delete' patient.id %}" class="btn btn-danger" 
+                                </a>{% endif %}
+                                {% if user_role == 'admin' %}<a href="{% url 'patient_delete' patient.id %}" class="btn btn-danger" 
                                    onclick="return confirm('Are you sure?')" title="Delete">
                                     <i class="bi bi-trash"></i>
-                                </a>
+                                </a>{% endif %}
                             </div>
                         </td>
                     </tr>

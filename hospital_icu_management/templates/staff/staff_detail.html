@@ -54,9 +54,9 @@
                         </tr>
                     </table>
                     <div class="mt-3">
-                        <a href="{% url 'staff_update' staff.pk %}" class="btn btn-warning btn-sm">
+                        {% if user_role == 'admin' %}<a href="{% url 'staff_update' staff.pk %}" class="btn btn-warning btn-sm">
                             <i class="bi bi-pencil"></i> Edit Staff
-                        </a>
+                        </a>{% endif %}
                         <a href="{% url 'staff_list' %}" class="btn btn-secondary btn-sm">
                             <i class="bi bi-arrow-left"></i> Back to List
                         </a>

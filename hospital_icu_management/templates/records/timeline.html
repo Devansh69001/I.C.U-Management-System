@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Timeline - {{ patient.first_name }} {{ patient.last_name }} - CarePulse{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <div class="small"><a href="{% url 'patient_record' patient.pk %}"><i class="bi bi-arrow-left"></i> Patient record</a></div>
+        <h2 class="icu-page-title">Clinical timeline · {{ patient.first_name }} {{ patient.last_name }}</h2>
+        <div class="icu-subtitle">{{ patient.patient_id }} · every event comes from a stored record and keeps its own timestamp, source and responsible staff member.</div>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="{% url 'patient_monitor' patient.pk %}"><i class="bi bi-heart-pulse"></i> Monitoring</a>
+</div>
+<form method="get" class="icu-card mb-3" aria-label="Timeline filters">
+    <div class="icu-card-b d-flex flex-wrap gap-3 align-items-center">
+        <select name="days" class="form-select form-select-sm" style="width:auto" aria-label="Period">
+            {% for d, label in ranges.items %}<option value="{{ d }}" {% if d == days %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        {% for key, label in categories.items %}
+        <div class="form-check form-check-inline m-0">
+            <input class="form-check-input" type="checkbox" name="cat" value="{{ key }}" id="cat-{{ key }}" {% if key in selected %}checked{% endif %}>
+            <label class="form-check-label small" for="cat-{{ key }}">{{ label }}</label>
+        </div>{% endfor %}
+        <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-funnel"></i> Apply</button>
+        <a class="btn btn-sm btn-outline-secondary" href="?days={{ days }}&cat=abnormal&cat=alert">Deterioration view</a>
+    </div>
+</form>
+{% if truncated %}<div class="alert alert-secondary py-2 small">Showing the most recent 500 events - narrow the period to see older ones.</div>{% endif %}
+<div class="icu-card"><div class="icu-card-b">{% include 'records/_timeline.html' with events=events compact=False %}</div></div>
+{% endblock %}

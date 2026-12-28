@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Doctor dashboard - ICU Monitoring{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h2 class="icu-page-title"><i class="bi bi-heart-pulse"></i> Doctor dashboard</h2>
+        <div class="icu-subtitle">{{ user|person }} · review abnormal readings and their explanations, then act</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'prescription_create' %}"><i class="bi bi-capsule"></i> New prescription</a>
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'treatment_plan_create' %}"><i class="bi bi-clipboard-pulse"></i> New treatment plan</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg"><div class="kpi kpi-primary"><div class="kpi-label">ICU patients</div><div class="kpi-value" data-kpi="admitted">{{ initial.counts.admitted }}</div><div class="kpi-note">currently admitted</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi kpi-critical"><div class="kpi-label">Critical status</div><div class="kpi-value" data-kpi="st_critical">{{ initial.counts.status.critical }}</div><div class="kpi-note">high-priority finding</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi kpi-warning"><div class="kpi-label">Warning status</div><div class="kpi-value" data-kpi="st_warning">{{ initial.counts.status.warning }}</div><div class="kpi-note">breach or worsening trend</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi kpi-critical"><div class="kpi-label">Active alerts</div><div class="kpi-value" data-kpi="active">{{ initial.counts.active_alerts }}</div><div class="kpi-note"><span data-kpi="active_critical">{{ initial.counts.active_critical }}</span> high · <span data-kpi="active_warning">{{ initial.counts.active_warning }}</span> warning</div></div></div>
+    <div class="col-6 col-lg"><div class="kpi kpi-stale"><div class="kpi-label">Stale / no data</div><div class="kpi-value" data-kpi="stale">{{ initial.counts.stale_or_missing }}</div><div class="kpi-note">status unknown</div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-xl-6">
+        <div class="icu-card h-100">
+            <div class="icu-card-h"><span><i class="bi bi-search-heart"></i> Abnormal readings to review</span><span class="small text-muted">rule-based explanations</span></div>
+            <div class="icu-card-b d-flex flex-column gap-2">
+                {% for r in review %}
+                <a class="alert-row sv-{{ r.finding.severity }} text-reset text-decoration-none" href="{% url 'patient_monitor' r.patient.id %}">
+                    <div class="d-flex justify-content-between gap-2">
+                        <div><span class="sev sev-{{ r.finding.severity }}">{% if r.finding.severity == 'critical' %}High priority{% else %}Warning{% endif %}</span>
+                            {% if r.finding.kind == 'trend' %}<span class="sev sev-trend">Trend</span>{% endif %}
+                            <b class="ms-1">{{ r.patient.name }}</b> <span class="small text-muted">{{ r.patient.room }}</span></div>
+                        {% if r.stale %}<span class="sev sev-stale">Stale data</span>{% endif %}
+                    </div>
+                    <div class="small mt-1">{{ r.finding.reason }}</div>
+                    <div class="small text-muted">Measured {{ r.finding.value_display }} · limit {{ r.finding.threshold }}</div>
+                </a>
+                {% empty %}
+                <div class="empty-state"><i class="bi bi-check-circle"></i>No abnormal findings in the latest observations.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-6">
+        {% include 'monitoring/_alert_panel.html' with panel_title="Active alerts (open + acknowledged)" panel_filter="all" panel_empty="No active alerts." %}
+    </div>
+</div>
+
+{% include 'monitoring/_records_panel.html' %}
+
+{% include 'monitoring/_patient_grid.html' with grid_title="Admitted ICU patients by monitoring status" %}
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-clipboard-pulse"></i> My active treatment plans</span><a class="small" href="{% url 'treatment_plan_list' %}">All plans</a></div>
+            <div class="table-responsive"><table class="table table-sm table-icu mb-0">
+                <thead><tr><th>Patient</th><th>Treatment</th><th>Priority</th><th>Started</th></tr></thead>
+                <tbody>{% for t in my_plans %}
+                <tr><td><a href="{% url 'patient_monitor' t.patient_id %}">{{ t.patient.first_name }} {{ t.patient.last_name }}</a></td>
+                    <td><a href="{% url 'treatment_plan_detail' t.pk %}">{{ t.treatment_type }}</a></td><td>{{ t.priority }}</td><td>{{ t.start_date|date:"d M" }}</td></tr>
+                {% empty %}<tr><td colspan="4" class="empty-state">No active treatment plans authored by you.</td></tr>{% endfor %}</tbody>
+            </table></div></div>
+    </div>
+    <div class="col-lg-6">
+        <div class="icu-card h-100"><div class="icu-card-h"><span><i class="bi bi-capsule"></i> My recent prescriptions</span><a class="small" href="{% url 'prescription_list' %}">All prescriptions</a></div>
+            <div class="table-responsive"><table class="table table-sm table-icu mb-0">
+                <thead><tr><th>Patient</th><th>Medicine</th><th>Dose</th><th>Date</th></tr></thead>
+                <tbody>{% for p in my_prescriptions %}
+                <tr><td><a href="{% url 'patient_monitor' p.patient_id %}">{{ p.patient.first_name }} {{ p.patient.last_name }}</a></td>
+                    <td><a href="{% url 'prescription_detail' p.pk %}">{{ p.medicine_name }}</a></td><td>{{ p.dosage }}</td><td>{{ p.created_at|date:"d M" }}</td></tr>
+                {% empty %}<tr><td colspan="4" class="empty-state">No prescriptions authored by you yet.</td></tr>{% endfor %}</tbody>
+            </table></div></div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/icu_common.js' %}?v={{ asset_version }}"></script>
+<script src="{% static 'js/icu_dashboard.js' %}?v={{ asset_version }}"></script>
+<script src="{% static 'js/icu_alert_panel.js' %}?v={{ asset_version }}"></script>
+{% endblock %}

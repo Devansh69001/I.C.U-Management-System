@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}Upload medical document - CarePulse{% endblock %}
+{% block content %}
+<div class="mb-3">
+    <div class="small"><a href="{% url 'records_search' %}"><i class="bi bi-arrow-left"></i> Patient record hub</a></div>
+    <h2 class="icu-page-title"><i class="bi bi-cloud-upload"></i> Upload a medical document</h2>
+    <div class="icu-subtitle">1 · choose the patient → 2 · upload the file → 3 · review the extracted text and confirm the structured information.</div>
+</div>
+
+<div class="row g-3">
+    <div class="col-xl-5">
+        <div class="icu-card h-100">
+            <div class="icu-card-h"><span><span class="step-num">1</span> Patient</span>{% if patient %}<a class="small" href="{% url 'document_upload' %}">Change patient</a>{% endif %}</div>
+            <div class="icu-card-b">
+                {% if patient %}
+                <div class="identity-card">
+                    <div class="fs-5 fw-semibold">{{ patient.first_name }} {{ patient.last_name }}
+                        {% if patient.patient_id|slice:':5' == 'DEMO-' %}<span class="badge text-bg-light border fw-normal">Synthetic demo</span>{% endif %}</div>
+                    <div class="identity-strip mt-1">
+                        <span><b>Patient ID</b> {{ patient.patient_id }}</span><span><b>DOB</b> {{ patient.date_of_birth|date:"d M Y" }}</span>
+                        <span><b>Gender</b> {{ patient.get_gender_display }}</span><span><b>Room</b> {{ patient.room_number|default:"-" }}</span>
+                    </div>
+                </div>
+                {% for other, reason in dups %}
+                <div class="alert alert-warning py-2 small mt-2"><i class="bi bi-people"></i> Possible duplicate record: {{ other.patient_id }} ({{ other.first_name }} {{ other.last_name }}) - {{ reason }}. Make sure you attach the document to the correct record.</div>
+                {% endfor %}
+                {% else %}
+                <form method="get" role="search" class="d-flex gap-2 mb-2">
+                    <input class="form-control" name="q" value="{{ q }}" placeholder="Patient ID, name, phone or DOB" aria-label="Find patient" minlength="2" autofocus>
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i></button>
+                </form>
+                <div class="d-flex flex-column gap-2">
+                {% for p in candidates %}
+                    <a class="candidate" href="?patient={{ p.pk }}">
+                        <b>{{ p.first_name }} {{ p.last_name }}</b> · {{ p.patient_id }} · DOB {{ p.date_of_birth|date:"d M Y" }} · {{ p.get_gender_display }}
+                        {% if p.pk in same_name %}<span class="sev sev-warning ms-1">Same name as another result - check ID and DOB</span>{% endif %}
+                    </a>
+                {% empty %}
+                    {% if q %}<div class="empty-state py-2">No match.{% if user_can_manage_patients %} <a href="{% url 'patient_create' %}">Register the patient</a> first.{% endif %}</div>
+                    {% else %}<div class="small text-muted">Search for the patient. Identity details are shown before anything is attached.</div>{% endif %}
+                {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-7">
+        <div class="icu-card h-100 {% if not patient %}opacity-50{% endif %}">
+            <div class="icu-card-h"><span><span class="step-num">2</span> Document</span><span class="small text-muted">PDF · PNG · JPEG · TXT</span></div>
+            <div class="icu-card-b">
+                {% if patient %}
+                <form method="post" enctype="multipart/form-data" novalidate>
+                    {% csrf_token %}
+                    <input type="hidden" name="patient" value="{{ patient.pk }}">
+                    {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ form.file.id_for_label }}">File</label>
+                        {{ form.file }}
+                        {% for e in form.file.errors %}<div class="form-text text-danger">{{ e }}</div>{% endfor %}
+                        <div class="form-text">The file is checked by size, extension <b>and</b> actual content, stored privately and never published at a public address.</div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6"><label class="form-label" for="{{ form.document_type.id_for_label }}">Document type</label>{{ form.document_type }}</div>
+                        <div class="col-md-6"><label class="form-label" for="{{ form.source.id_for_label }}">Source</label>{{ form.source }}</div>
+                        <div class="col-md-8"><label class="form-label" for="{{ form.title.id_for_label }}">Title (optional)</label>{{ form.title }}</div>
+                        <div class="col-md-4"><label class="form-label" for="{{ form.document_date.id_for_label }}">Date on document</label>{{ form.document_date }}
+                            {% for e in form.document_date.errors %}<div class="form-text text-danger">{{ e }}</div>{% endfor %}</div>
+                        <div class="col-md-12"><label class="form-label" for="{{ form.source_facility.id_for_label }}">{{ form.source_facility.label }}</label>{{ form.source_facility }}</div>
+                    </div>
+                    <div class="form-check mt-3">
+                        {{ form.confirm_identity }}<label class="form-check-label" for="{{ form.confirm_identity.id_for_label }}">{{ form.confirm_identity.label }}</label>
+                        {% for e in form.confirm_identity.errors %}<div class="form-text text-danger">You must confirm the patient's identity.</div>{% endfor %}
+                    </div>
+                    <button class="btn btn-primary mt-3" type="submit" id="upload-submit"><i class="bi bi-cloud-upload"></i> Upload &amp; extract text</button>
+                    <div class="form-text">Text is extracted locally (Windows built-in OCR for scans and PDFs). Extracted values stay <b>unverified</b> until a clinician confirms them.</div>
+                </form>
+                {% else %}
+                <div class="empty-state"><i class="bi bi-person-check"></i>Choose the patient first.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.querySelector('form[enctype]')?.addEventListener('submit', e => {
+    const b = document.getElementById('upload-submit');
+    if (b) { b.disabled = true; b.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Uploading and extracting text…'; }
+});
+</script>
+{% endblock %}

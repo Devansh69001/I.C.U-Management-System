@@ -3,20 +3,21 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from .models import Equipment
 from .forms import EquipmentForm
+from accounts.permissions import any_role, role_required, ADMIN, DOCTOR, NURSE
 
-@login_required
+@any_role
 def equipment_list(request):
     equipment_list = Equipment.objects.all().order_by('equipment_name')
     context = {'equipment_list': equipment_list}
     return render(request, 'equipment/equipment_list.html', context)
 
-@login_required
+@any_role
 def equipment_detail(request, pk):
     equipment = get_object_or_404(Equipment, pk=pk)
     context = {'equipment': equipment}
     return render(request, 'equipment/equipment_detail.html', context)
 
-@login_required
+@role_required(ADMIN)
 def equipment_create(request):
     if request.method == 'POST':
         form = EquipmentForm(request.POST)
@@ -30,7 +31,7 @@ def equipment_create(request):
     context = {'form': form}
     return render(request, 'equipment/equipment_form.html', context)
 
-@login_required
+@role_required(ADMIN)
 def equipment_update(request, pk):
     equipment = get_object_or_404(Equipment, pk=pk)
     if request.method == 'POST':

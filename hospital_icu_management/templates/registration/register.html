@@ -1,112 +1,42 @@
 {% extends 'base.html' %}
-{% block title %}Register - Hospital ICU Management{% endblock %}
+{% block title %}Request access - ICU Monitoring{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center mt-5">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header text-center">
-                <h3><i class="bi bi-person-plus"></i> Register</h3>
-                <p class="text-muted mb-0">Create a new account</p>
-            </div>
-            <div class="card-body p-4">
-                <form method="post">
-                    {% csrf_token %}
-                    
-                    {% if form.non_field_errors %}
-                        <div class="alert alert-danger">
-                            {{ form.non_field_errors }}
-                        </div>
-                    {% endif %}
-                    
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="id_first_name" class="form-label">First Name</label>
-                            <input type="text" name="first_name" class="form-control" id="id_first_name" 
-                                   placeholder="First name" required>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="id_last_name" class="form-label">Last Name</label>
-                            <input type="text" name="last_name" class="form-control" id="id_last_name" 
-                                   placeholder="Last name" required>
-                        </div>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="id_username" class="form-label">Username</label>
-                        <input type="text" name="username" class="form-control {% if form.username.errors %}is-invalid{% endif %}" 
-                               id="id_username" placeholder="Choose a username" required>
-                        {% if form.username.errors %}
-                            <div class="invalid-feedback">{{ form.username.errors }}</div>
-                        {% endif %}
-                    </div>
-                    <div class="mb-3">
-                        <label for="id_employee_id" class="form-label">Employee ID</label>
-                        <input type="text" name="employee_id" class="form-control" id="id_employee_id" placeholder="Enter unique Employee ID" required>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="id_phone" class="form-label">Phone Number</label>
-                        <input type="text" name="phone" class="form-control" id="id_phone" placeholder="Phone number" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="id_email" class="form-label">Email Address</label>
-                        <input type="email" name="email" class="form-control {% if form.email.errors %}is-invalid{% endif %}" 
-                               id="id_email" placeholder="name@example.com" required>
-                        {% if form.email.errors %}
-                            <div class="invalid-feedback">{{ form.email.errors }}</div>
-                        {% endif %}
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="id_role" class="form-label">Role</label>
-                        <select name="role" class="form-select" id="id_role" required>
-                            <option value="">Select Role</option>
-                            <option value="doctor">Doctor</option>
-                            <option value="nurse">Nurse</option>
-                            <option value="admin">Admin Staff</option>
-                        </select>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="id_password1" class="form-label">Password</label>
-                        <input type="password" name="password1" class="form-control {% if form.password1.errors %}is-invalid{% endif %}" 
-                               id="id_password1" placeholder="Enter password" required>
-                        {% if form.password1.errors %}
-                            <div class="invalid-feedback">{{ form.password1.errors }}</div>
-                        {% endif %}
-                        <small class="text-muted">Password must be at least 8 characters</small>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="id_password2" class="form-label">Confirm Password</label>
-                        <input type="password" name="password2" class="form-control {% if form.password2.errors %}is-invalid{% endif %}" 
-                               id="id_password2" placeholder="Confirm password" required>
-                        {% if form.password2.errors %}
-                            <div class="invalid-feedback">{{ form.password2.errors }}</div>
-                        {% endif %}
-                    </div>
-                    
-                    <div class="mb-3 form-check">
-                        <input type="checkbox" class="form-check-input" id="agreeTerms" required>
-                        <label class="form-check-label" for="agreeTerms">
-                            I agree to the <a href="#" class="text-decoration-none">Terms and Conditions</a>
-                        </label>
-                    </div>
-                    
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="bi bi-person-check"></i> Register
-                    </button>
-                </form>
-                
-                <hr class="my-4">
-                
-                <div class="text-center">
-                    <p class="mb-0">Already have an account? 
-                        <a href="{% url 'login' %}" class="text-decoration-none fw-bold">Login here</a>
-                    </p>
+<div class="auth-wrap">
+    <div class="auth-card auth-card-narrow">
+        <div class="auth-form w-100">
+            <h2>Request a staff account</h2>
+            <p class="text-muted small">Clinical staff can request a Doctor or Nurse account. The account stays inactive until an
+                administrator approves it. Administrator accounts are created by an existing administrator.</p>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-6"><label class="form-label" for="id_first_name">First name</label>
+                        <input class="form-control" id="id_first_name" name="first_name" value="{{ data.first_name }}" required></div>
+                    <div class="col-md-6"><label class="form-label" for="id_last_name">Last name</label>
+                        <input class="form-control" id="id_last_name" name="last_name" value="{{ data.last_name }}" required></div>
+                    <div class="col-md-6"><label class="form-label" for="id_username">Username</label>
+                        <input class="form-control" id="id_username" name="username" value="{{ data.username }}" autocomplete="username" required></div>
+                    <div class="col-md-6"><label class="form-label" for="id_employee_id">Employee ID</label>
+                        <input class="form-control" id="id_employee_id" name="employee_id" value="{{ data.employee_id }}" required></div>
+                    <div class="col-md-6"><label class="form-label" for="id_email">Email</label>
+                        <input class="form-control" type="email" id="id_email" name="email" value="{{ data.email }}"></div>
+                    <div class="col-md-6"><label class="form-label" for="id_phone">Phone</label>
+                        <input class="form-control" id="id_phone" name="phone" value="{{ data.phone }}"></div>
+                    <div class="col-md-12"><label class="form-label" for="id_role">Role</label>
+                        <select class="form-select" id="id_role" name="role" required>
+                            <option value="">Select role</option>
+                            {% for value, label in roles.items %}<option value="{{ value }}" {% if data.role == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                        </select></div>
+                    <div class="col-md-6"><label class="form-label" for="id_password1">Password</label>
+                        <input class="form-control" type="password" id="id_password1" name="password1" autocomplete="new-password" required>
+                        <div class="form-text">At least 8 characters, not too common or entirely numeric.</div></div>
+                    <div class="col-md-6"><label class="form-label" for="id_password2">Confirm password</label>
+                        <input class="form-control" type="password" id="id_password2" name="password2" autocomplete="new-password" required></div>
                 </div>
-            </div>
+                <button type="submit" class="btn btn-primary w-100 mt-4"><i class="bi bi-person-plus"></i> Request account</button>
+            </form>
+            <p class="small text-muted mt-3 mb-0">Already approved? <a href="{% url 'login' %}">Sign in</a></p>
         </div>
     </div>
 </div>

@@ -1,18 +1,66 @@
 {% extends "base.html" %}
-{% block title %}Settings - Hospital ICU Management{% endblock %}
+{% block title %}Settings - ICU Monitoring{% endblock %}
 {% block content %}
-<div class="container mt-4">
-    <div class="row justify-content-center">
-        <div class="col-md-7">
-            <div class="card shadow-sm">
-                <div class="card-header">
-                    <h3 class="mb-0"><i class="bi bi-gear"></i> User Settings</h3>
-                </div>
-                <div class="card-body">
-                    <p>This is a placeholder for the user/settings page. Customize with your settings form or info as needed.</p>
-                </div>
+<div class="mb-3">
+    <h2 class="icu-page-title"><i class="bi bi-gear"></i> Settings</h2>
+    <div class="icu-subtitle">Signed in as {{ user.username }} · {{ role_label }}</div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="icu-card"><div class="icu-card-h"><span><i class="bi bi-key"></i> Password</span></div>
+            <div class="icu-card-b">
+                <p class="small text-muted">Change the password for this account.</p>
+                <a class="btn btn-outline-primary" href="{% url 'password_change' %}"><i class="bi bi-key"></i> Change password</a>
             </div>
         </div>
     </div>
+    {% if user_role %}
+    <div class="col-lg-6">
+        <div class="icu-card"><div class="icu-card-h"><span><i class="bi bi-volume-up"></i> Alert sound on this browser</span></div>
+            <div class="icu-card-b">
+                <p class="small text-muted mb-2">Sound preference and the list of alerts already notified are stored in this browser only.
+                    Browsers require a click on <b>Enable sound</b> after each page load before audio can play.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-outline-primary" id="settings-test-warning"><i class="bi bi-play"></i> Test warning sound</button>
+                    <button type="button" class="btn btn-outline-danger" id="settings-test-critical"><i class="bi bi-play"></i> Test high-priority sound</button>
+                    <button type="button" class="btn btn-outline-secondary" id="settings-reset"><i class="bi bi-arrow-counterclockwise"></i> Reset sound preferences</button>
+                </div>
+                <div id="settings-msg" class="small mt-2" role="status"></div>
+                <hr>
+                <div class="d-flex gap-2 align-items-center">
+                    <button type="button" class="btn btn-sm btn-outline-dark" id="settings-diag"><i class="bi bi-activity"></i> Show sound diagnostics</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="settings-diag-copy" hidden><i class="bi bi-clipboard"></i> Copy</button>
+                </div>
+                <pre id="settings-diag-out" class="doc-text mt-2" hidden></pre>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 </div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+    const msg = document.getElementById('settings-msg');
+    if (!msg || !window.ICUAlerts) return;
+    const say = (t, ok) => { msg.textContent = t; msg.className = 'small mt-2 ' + (ok ? 'text-success' : 'text-danger'); };
+    document.getElementById('settings-test-warning').addEventListener('click', () =>
+        ICUAlerts.testSound('warning').then(r => say(r.ok ? 'Warning sound played (' + r.via + ').' : 'Playback failed: ' + r.error, r.ok)));
+    document.getElementById('settings-test-critical').addEventListener('click', () =>
+        ICUAlerts.testSound('critical').then(r => say(r.ok ? 'High-priority sound played (' + r.via + ').' : 'Playback failed: ' + r.error, r.ok)));
+    const out = document.getElementById('settings-diag-out'), copyBtn = document.getElementById('settings-diag-copy');
+    document.getElementById('settings-diag').addEventListener('click', () => {
+        out.textContent = JSON.stringify(ICUAlerts.diagnostics(), null, 2);
+        out.hidden = false; copyBtn.hidden = false;
+    });
+    copyBtn.addEventListener('click', () => {
+        navigator.clipboard.writeText(out.textContent).then(() => say('Diagnostics copied - paste them into the chat.', true),
+                                                            () => say('Select the text above and copy it manually.', false));
+    });
+    document.getElementById('settings-reset').addEventListener('click', () => {
+        ICUAlerts.resetPreferences();
+        say('Sound preference reset. Alerts raised in the last 2 minutes may notify again.', true);
+    });
+})();
+</script>
 {% endblock %}

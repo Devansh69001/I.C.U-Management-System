@@ -1,32 +1,89 @@
 {% extends "base.html" %}
+{% block title %}Alerts - ICU Monitoring{% endblock %}
 {% block content %}
-<div class="container">
-  <h2>Alerts</h2>
-  <table class="table">
-    <thead>
-      <tr>
-        <th>Patient</th>
-        <th>Recovery Status</th>
-        <th>BP</th>
-        <th>Oxygen</th>
-        <th>Other Vitals</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for patient in alerts %}
-      <tr>
-        <td>{{ patient.first_name }} {{ patient.last_name }}</td>
-        <td>{{ patient.status }}</td>
-        <td>{{ patient.bp }}</td>
-        <td>{{ patient.oxygen }}</td>
-        <td>{{ patient.other_vitals }}</td>
-      </tr>
-      {% empty %}
-      <tr>
-        <td colspan="5">No admitted patients with critical alerts.</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h2 class="icu-page-title"><i class="bi bi-bell"></i> Alerts</h2>
+        <div class="icu-subtitle">Raised by the rule-based early-warning engine when an observation breaches a configured limit or shows a worsening trend.
+            Every change is recorded in the event history.</div>
+    </div>
+    <div class="d-flex gap-2 small">
+        <span class="sev sev-open"><i class="bi bi-bell-fill"></i>{{ totals.open }} open</span>
+        <span class="sev sev-acknowledged"><i class="bi bi-person-check"></i>{{ totals.acknowledged }} acknowledged</span>
+        <span class="sev sev-resolved"><i class="bi bi-check2-all"></i>{{ totals.resolved }} resolved</span>
+    </div>
+</div>
+
+<form method="get" class="d-flex flex-wrap gap-2 mb-3" aria-label="Filter alerts">
+    <input class="form-control form-control-sm" style="max-width:240px" name="q" value="{{ q }}" placeholder="Patient name, ID or room" aria-label="Patient">
+    <select name="state" class="form-select form-select-sm" style="width:auto" aria-label="State">
+        <option value="active" {% if state == 'active' %}selected{% endif %}>Active (open + acknowledged)</option>
+        <option value="open" {% if state == 'open' %}selected{% endif %}>Open (unacknowledged)</option>
+        <option value="acknowledged" {% if state == 'acknowledged' %}selected{% endif %}>Acknowledged</option>
+        <option value="resolved" {% if state == 'resolved' %}selected{% endif %}>Resolved</option>
+        <option value="all" {% if state == 'all' %}selected{% endif %}>All</option>
+    </select>
+    <select name="severity" class="form-select form-select-sm" style="width:auto" aria-label="Severity">
+        <option value="">Any severity</option>
+        <option value="critical" {% if severity == 'critical' %}selected{% endif %}>High priority</option>
+        <option value="warning" {% if severity == 'warning' %}selected{% endif %}>Warning</option>
+    </select>
+    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-funnel"></i> Filter</button>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'alert_response' %}"><i class="bi bi-stopwatch"></i> Response tracker</a>
+</form>
+
+<div class="d-flex flex-column gap-2">
+{% for a in alert_rows %}
+    <div class="alert-row sv-{{ a.severity }}{% if a.state == 'resolved' %} is-resolved{% endif %}" id="alert-{{ a.pk }}">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+            <div>
+                <span class="sev sev-{{ a.severity }}"><i class="bi {% if a.severity == 'critical' %}bi-exclamation-octagon-fill{% else %}bi-exclamation-triangle-fill{% endif %}"></i>{{ a.get_severity_display }}</span>
+                <span class="sev sev-{{ a.state }}">{{ a.get_state_display }}</span>
+                {% if a.kind == 'trend' %}<span class="sev sev-trend">Worsening trend</span>{% endif %}
+                {% if not a.condition_active and a.state != 'resolved' %}<span class="sev sev-stable">Latest reading back in range</span>{% endif %}
+                <a class="fw-semibold ms-1" href="{% url 'patient_monitor' a.patient_id %}">{{ a.patient.first_name }} {{ a.patient.last_name }}</a>
+                <span class="text-muted small">{{ a.patient.room_number|default:"" }}</span>
+            </div>
+            <div class="small text-muted">#{{ a.pk }} · raised {{ a.triggered_at|date:"d M H:i:s" }}</div>
+        </div>
+        <div class="mt-1">{{ a.reason }}</div>
+        {% with t=a.timing %}<div class="small">
+            {% if t.ack_minutes is not None %}Acknowledged after {{ t.ack_minutes }} min {% if t.ack_status == 'late' %}<span class="sev sev-critical">beyond {{ t.ack_target }}-min target</span>{% else %}<span class="sev sev-resolved">within {{ t.ack_target }}-min target</span>{% endif %}
+            {% elif t.waiting_ack is not None %}Waiting {{ t.waiting_ack|floatformat:0 }} min for acknowledgment {% if t.ack_status == 'overdue' %}<span class="sev sev-critical"><i class="bi bi-alarm"></i>overdue (target {{ t.ack_target }} min)</span>{% endif %}{% endif %}
+            {% if t.resolve_minutes is not None %} · resolved after {{ t.resolve_minutes }} min{% elif t.resolve_status == 'overdue' %} · <span class="sev sev-critical">unresolved beyond {{ t.resolve_target }}-min target</span>{% endif %}
+            <span class="text-muted">(demonstration targets)</span></div>{% endwith %}
+        <div class="small text-muted">Measured {{ a.measured_value }} · limit {{ a.threshold }} · observation {{ a.observed_at|date:"d M H:i" }}
+            {% if a.occurrence_count > 1 %}· seen in {{ a.occurrence_count }} observations{% endif %}
+            {% if a.acknowledged_at %}· acknowledged by {{ a.acknowledged_by|person }} at {{ a.acknowledged_at|date:"H:i" }}{% endif %}
+            {% if a.resolved_at %}· resolved by {{ a.resolved_by|person }} at {{ a.resolved_at|date:"H:i" }}{% if a.resolution_note %} ("{{ a.resolution_note }}"){% endif %}{% endif %}
+        </div>
+        {% if can_manage and a.state != 'resolved' %}
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            {% if a.state == 'open' %}
+            <form method="post" action="{% url 'alert_acknowledge' a.pk %}">{% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-person-check"></i> Acknowledge</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{% url 'alert_resolve' a.pk %}" class="d-flex gap-2">{% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <input class="form-control form-control-sm" name="note" maxlength="255" placeholder="Resolution note (optional)" aria-label="Resolution note">
+                <button class="btn btn-sm btn-outline-success" type="submit"><i class="bi bi-check2-all"></i> Resolve</button>
+            </form>
+        </div>
+        {% endif %}
+        <details class="mt-1"><summary class="small">Event history ({{ a.events.all|length }})</summary>
+            <div class="alert-events">
+            {% for e in a.events.all %}
+                <div><span class="text-muted">{{ e.created_at|date:"d M H:i:s" }}</span> · <b>{{ e.get_event_type_display }}</b> ·
+                    {% if e.actor %}{{ e.actor|person }}{% else %}Monitoring engine{% endif %}
+                    {% if e.message %}<br><span class="text-muted">{{ e.message }}</span>{% endif %}</div>
+            {% endfor %}
+            </div>
+        </details>
+    </div>
+{% empty %}
+    <div class="icu-card"><div class="empty-state"><i class="bi bi-bell-slash"></i>No alerts match this filter.</div></div>
+{% endfor %}
 </div>
 {% endblock %}
