@@ -1,0 +1,125 @@
+# python manage.py check
+System check identified no issues (0 silenced).
+
+# python manage.py makemigrations --check --dry-run
+No changes detected
+
+# python manage.py test --noinput -v 2  (isolated database test_hospital_icu_db; temp document storage)
+Creating test database for alias 'default' ('test_hospital_icu_db')...
+Found 107 test(s).
+Synchronizing apps without migrations:
+    Running deferred SQL...
+test_anonymous_cannot_read_patient_data (monitoring.tests.test_api.ApiTests.test_anonymous_cannot_read_patient_data) ... ok
+test_csrf_is_enforced_for_observation_entry (monitoring.tests.test_api.ApiTests.test_csrf_is_enforced_for_observation_entry) ... ok
+test_dashboard_counts_from_database (monitoring.tests.test_api.ApiTests.test_dashboard_counts_from_database) ... ok
+test_feed_is_read_only_and_reports_tokens (monitoring.tests.test_api.ApiTests.test_feed_is_read_only_and_reports_tokens) ... ok
+test_form_encoded_observation_also_works (monitoring.tests.test_api.ApiTests.test_form_encoded_observation_also_works) ... ok
+test_invalid_observation_returns_field_errors (monitoring.tests.test_api.ApiTests.test_invalid_observation_returns_field_errors) ... ok
+test_jwt_token_endpoint_exists_and_protects_api (monitoring.tests.test_api.ApiTests.test_jwt_token_endpoint_exists_and_protects_api) ... ok
+test_realtime_api_latest_is_newest_reading (monitoring.tests.test_api.ApiTests.test_realtime_api_latest_is_newest_reading) ... ok
+test_simulator_requires_post_and_routes_through_engine (monitoring.tests.test_api.ApiTests.test_simulator_requires_post_and_routes_through_engine) ... ok
+test_user_without_clinical_role_cannot_record (monitoring.tests.test_api.ApiTests.test_user_without_clinical_role_cannot_record) ... ok
+test_valid_observation_is_saved_evaluated_and_alerted (monitoring.tests.test_api.ApiTests.test_valid_observation_is_saved_evaluated_and_alerted) ... ok
+test_viewer_cannot_acknowledge (monitoring.tests.test_api.ApiTests.test_viewer_cannot_acknowledge) ... ok
+test_alert_sounds_exist_and_are_valid_wav (monitoring.tests.test_api.AudioAssetTests.test_alert_sounds_exist_and_are_valid_wav) ... ok
+test_base_template_wires_both_sounds (monitoring.tests.test_api.AudioAssetTests.test_base_template_wires_both_sounds) ... ok
+test_seed_is_idempotent_and_scoped_to_demo_patients (monitoring.tests.test_api.SeedCommandTests.test_seed_is_idempotent_and_scoped_to_demo_patients) ... ok
+test_account_without_staff_profile_gets_no_access (monitoring.tests.test_pages.PagePermissionMatrixTests.test_account_without_staff_profile_gets_no_access) ... ok
+test_pages_require_login (monitoring.tests.test_pages.PagePermissionMatrixTests.test_pages_require_login) ... ok
+test_profile_and_settings_for_each_role (monitoring.tests.test_pages.PagePermissionMatrixTests.test_profile_and_settings_for_each_role) ... ok
+test_public_pages (monitoring.tests.test_pages.PagePermissionMatrixTests.test_public_pages) ... ok
+test_role_matrix (monitoring.tests.test_pages.PagePermissionMatrixTests.test_role_matrix) ... ok
+test_superuser_without_profile_is_treated_as_administrator (monitoring.tests.test_pages.PagePermissionMatrixTests.test_superuser_without_profile_is_treated_as_administrator) ... ok
+test_admin_dashboard_and_audit_log_render_real_values (monitoring.tests.test_roles.AdminMetricsTests.test_admin_dashboard_and_audit_log_render_real_values) ... ok
+test_metrics_come_from_the_database (monitoring.tests.test_roles.AdminMetricsTests.test_metrics_come_from_the_database) ... ok
+test_occupancy_only_when_capacity_configured (monitoring.tests.test_roles.AdminMetricsTests.test_occupancy_only_when_capacity_configured) ... ok
+test_administrator_cannot_record_observations_or_acknowledge (monitoring.tests.test_roles.AuthorisationTests.test_administrator_cannot_record_observations_or_acknowledge) ... ok
+test_doctor_can_edit_only_own_prescription (monitoring.tests.test_roles.AuthorisationTests.test_doctor_can_edit_only_own_prescription) ... ok
+test_no_staff_profile_never_causes_server_errors (monitoring.tests.test_roles.AuthorisationTests.test_no_staff_profile_never_causes_server_errors) ... ok
+test_nurse_cannot_delete_patients_or_manage_staff (monitoring.tests.test_roles.AuthorisationTests.test_nurse_cannot_delete_patients_or_manage_staff) ... ok
+test_rest_api_reads_need_a_role_and_writes_are_admin_only (monitoring.tests.test_roles.AuthorisationTests.test_rest_api_reads_need_a_role_and_writes_are_admin_only) ... ok
+test_demo_refresh_never_touches_real_records (monitoring.tests.test_roles.DemoIsolationTests.test_demo_refresh_never_touches_real_records) ... ok
+test_refresh_restores_demo_state_after_a_rehearsal (monitoring.tests.test_roles.DemoIsolationTests.test_refresh_restores_demo_state_after_a_rehearsal) ... ok
+test_discharge_updates_state_and_closes_alerts_with_audit (monitoring.tests.test_roles.DischargeTests.test_discharge_updates_state_and_closes_alerts_with_audit) ... ok
+test_each_role_logs_in_and_lands_on_its_own_dashboard (monitoring.tests.test_roles.LoginAndRedirectTests.test_each_role_logs_in_and_lands_on_its_own_dashboard) ... ok
+test_next_parameter_is_honoured (monitoring.tests.test_roles.LoginAndRedirectTests.test_next_parameter_is_honoured) ... ok
+test_wrong_role_or_password_is_rejected (monitoring.tests.test_roles.LoginAndRedirectTests.test_wrong_role_or_password_is_rejected) ... ok
+test_alert_history_is_complete_and_ordered (monitoring.tests.test_roles.ObservationIntegrityTests.test_alert_history_is_complete_and_ordered) ... ok
+test_duplicate_submission_is_not_saved_twice (monitoring.tests.test_roles.ObservationIntegrityTests.test_duplicate_submission_is_not_saved_twice) ... ok
+test_improving_reading_keeps_highest_severity_until_resolved (monitoring.tests.test_roles.ObservationIntegrityTests.test_improving_reading_keeps_highest_severity_until_resolved) ... ok
+test_latest_reading_is_by_timestamp_not_insert_order (monitoring.tests.test_roles.ObservationIntegrityTests.test_latest_reading_is_by_timestamp_not_insert_order) ... ok
+test_page_views_and_refreshes_have_no_side_effects (monitoring.tests.test_roles.ObservationIntegrityTests.test_page_views_and_refreshes_have_no_side_effects) ... ok
+test_unacknowledged_count_tracks_actions (monitoring.tests.test_roles.ObservationIntegrityTests.test_unacknowledged_count_tracks_actions) ... ok
+test_cannot_self_register_as_administrator (monitoring.tests.test_roles.RegistrationTests.test_cannot_self_register_as_administrator) ... ok
+test_registration_creates_inactive_account_until_admin_approves (monitoring.tests.test_roles.RegistrationTests.test_registration_creates_inactive_account_until_admin_approves) ... ok
+test_weak_password_and_duplicates_rejected (monitoring.tests.test_roles.RegistrationTests.test_weak_password_and_duplicates_rejected) ... ok
+test_acknowledge_and_resolve_persist (monitoring.tests.test_workflow.ObservationWorkflowTests.test_acknowledge_and_resolve_persist) ... ok
+test_acknowledged_alert_is_not_reopened_by_same_severity (monitoring.tests.test_workflow.ObservationWorkflowTests.test_acknowledged_alert_is_not_reopened_by_same_severity) ... ok
+test_backdated_observation_does_not_change_current_alerts (monitoring.tests.test_workflow.ObservationWorkflowTests.test_backdated_observation_does_not_change_current_alerts) ... ok
+test_breach_creates_one_alert_with_full_context (monitoring.tests.test_workflow.ObservationWorkflowTests.test_breach_creates_one_alert_with_full_context) ... ok
+test_escalation_reopens_and_changes_notification_token (monitoring.tests.test_workflow.ObservationWorkflowTests.test_escalation_reopens_and_changes_notification_token) ... ok
+test_evaluation_alone_never_creates_alerts (monitoring.tests.test_workflow.ObservationWorkflowTests.test_evaluation_alone_never_creates_alerts) ... ok
+test_invalid_observation_is_not_saved (monitoring.tests.test_workflow.ObservationWorkflowTests.test_invalid_observation_is_not_saved) ... ok
+test_new_breach_after_resolution_creates_new_alert (monitoring.tests.test_workflow.ObservationWorkflowTests.test_new_breach_after_resolution_creates_new_alert) ... ok
+test_observation_is_persisted_with_provenance (monitoring.tests.test_workflow.ObservationWorkflowTests.test_observation_is_persisted_with_provenance) ... ok
+test_recovery_marks_condition_cleared_but_keeps_alert_for_review (monitoring.tests.test_workflow.ObservationWorkflowTests.test_recovery_marks_condition_cleared_but_keeps_alert_for_review) ... ok
+test_repeated_breach_updates_instead_of_duplicating (monitoring.tests.test_workflow.ObservationWorkflowTests.test_repeated_breach_updates_instead_of_duplicating) ... ok
+test_stale_and_no_data_status (monitoring.tests.test_workflow.ObservationWorkflowTests.test_stale_and_no_data_status) ... ok
+test_trend_alert_from_history (monitoring.tests.test_workflow.ObservationWorkflowTests.test_trend_alert_from_history) ... ok
+test_unmeasured_parameter_does_not_clear_alert (monitoring.tests.test_workflow.ObservationWorkflowTests.test_unmeasured_parameter_does_not_clear_alert) ... ok
+test_demo_documents_and_duplicate_scenario_are_isolated (records.tests.test_records.DemoSeedRecordsTests.test_demo_documents_and_duplicate_scenario_are_isolated) ... ok
+test_admin_can_reject_and_rejected_content_is_excluded (records.tests.test_records.DocumentWorkflowTests.test_admin_can_reject_and_rejected_content_is_excluded) ... ok
+test_confirmation_without_append_leaves_patient_record_untouched (records.tests.test_records.DocumentWorkflowTests.test_confirmation_without_append_leaves_patient_record_untouched) ... ok
+test_document_search_by_extracted_text (records.tests.test_records.DocumentWorkflowTests.test_document_search_by_extracted_text) ... ok
+test_file_endpoint_is_protected_and_safe (records.tests.test_records.DocumentWorkflowTests.test_file_endpoint_is_protected_and_safe) ... ok
+test_identity_confirmation_required_and_duplicate_file_detected (records.tests.test_records.DocumentWorkflowTests.test_identity_confirmation_required_and_duplicate_file_detected) ... ok
+test_patient_with_documents_cannot_be_deleted (records.tests.test_records.DocumentWorkflowTests.test_patient_with_documents_cannot_be_deleted) ... ok
+test_rejected_upload_shows_error_and_stores_nothing (records.tests.test_records.DocumentWorkflowTests.test_rejected_upload_shows_error_and_stores_nothing) ... ok
+test_review_confirm_requires_clinician_and_check (records.tests.test_records.DocumentWorkflowTests.test_review_confirm_requires_clinician_and_check) ... ok
+test_unconfirmed_suggestions_never_reach_the_record_summary (records.tests.test_records.DocumentWorkflowTests.test_unconfirmed_suggestions_never_reach_the_record_summary) ... ok
+test_upload_stores_privately_with_metadata_and_audit (records.tests.test_records.DocumentWorkflowTests.test_upload_stores_privately_with_metadata_and_audit) ... ok
+test_ocr_success_low_quality_and_failure (records.tests.test_records.ExtractionTests.test_ocr_success_low_quality_and_failure) ... ok
+test_real_windows_ocr_on_demo_scan (records.tests.test_records.ExtractionTests.test_real_windows_ocr_on_demo_scan) ... ok
+test_handover_from_records_with_two_person_receipt (records.tests.test_records.ProfileTimelineHandoverTests.test_handover_from_records_with_two_person_receipt) ... ok
+test_profile_says_not_documented_and_audits_view (records.tests.test_records.ProfileTimelineHandoverTests.test_profile_says_not_documented_and_audits_view) ... ok
+test_timeline_links_abnormal_reading_to_staff_response (records.tests.test_records.ProfileTimelineHandoverTests.test_timeline_links_abnormal_reading_to_staff_response) ... ok
+test_timing_against_demonstration_targets (records.tests.test_records.ResponseTimingTests.test_timing_against_demonstration_targets) ... ok
+test_same_name_is_flagged_and_duplicates_need_human_review (records.tests.test_records.SearchAndDuplicateTests.test_same_name_is_flagged_and_duplicates_need_human_review) ... ok
+test_search_by_id_name_phone_dob (records.tests.test_records.SearchAndDuplicateTests.test_search_by_id_name_phone_dob) ... ok
+test_ambiguous_dates_flagged (records.tests.test_records.SuggestionTests.test_ambiguous_dates_flagged) ... ok
+test_extracts_literal_spans_only (records.tests.test_records.SuggestionTests.test_extracts_literal_spans_only) ... ok
+test_identity_mismatch_and_name_only (records.tests.test_records.SuggestionTests.test_identity_mismatch_and_name_only) ... ok
+test_mismatch_detected_when_ocr_garbles_the_label (records.tests.test_records.SuggestionTests.test_mismatch_detected_when_ocr_garbles_the_label) ... ok
+test_no_allergy_line_means_no_suggestion_not_negative (records.tests.test_records.SuggestionTests.test_no_allergy_line_means_no_suggestion_not_negative) ... ok
+test_accepts_matching_types (records.tests.test_records.UploadValidationTests.test_accepts_matching_types) ... ok
+test_rejects_dangerous_or_mismatched_files (records.tests.test_records.UploadValidationTests.test_rejects_dangerous_or_mismatched_files) ... ok
+test_rejects_oversized_files (records.tests.test_records.UploadValidationTests.test_rejects_oversized_files) ... ok
+test_boundaries (monitoring.tests.test_engine.ThresholdTests.test_boundaries) ... ok
+test_breach_is_explained (monitoring.tests.test_engine.ThresholdTests.test_breach_is_explained) ... ok
+test_config_override (monitoring.tests.test_engine.ThresholdTests.test_config_override) ... ok
+test_missing_vitals_are_listed (monitoring.tests.test_engine.ThresholdTests.test_missing_vitals_are_listed) ... ok
+test_no_data (monitoring.tests.test_engine.ThresholdTests.test_no_data) ... ok
+test_stable_patient (monitoring.tests.test_engine.ThresholdTests.test_stable_patient) ... ok
+test_stale_is_not_reported_as_normal (monitoring.tests.test_engine.ThresholdTests.test_stale_is_not_reported_as_normal) ... ok
+test_falling_spo2_trend (monitoring.tests.test_engine.TrendTests.test_falling_spo2_trend) ... ok
+test_needs_minimum_readings (monitoring.tests.test_engine.TrendTests.test_needs_minimum_readings) ... ok
+test_noisy_series_is_not_a_trend (monitoring.tests.test_engine.TrendTests.test_noisy_series_is_not_a_trend) ... ok
+test_readings_outside_window_ignored (monitoring.tests.test_engine.TrendTests.test_readings_outside_window_ignored) ... ok
+test_rising_heart_rate_trend_within_limits (monitoring.tests.test_engine.TrendTests.test_rising_heart_rate_trend_within_limits) ... ok
+test_trend_suppressed_when_threshold_already_fires (monitoring.tests.test_engine.TrendTests.test_trend_suppressed_when_threshold_already_fires) ... ok
+test_bp_must_be_paired_and_ordered (monitoring.tests.test_engine.ValidationTests.test_bp_must_be_paired_and_ordered) ... ok
+test_missing_values_are_none_not_normal (monitoring.tests.test_engine.ValidationTests.test_missing_values_are_none_not_normal) ... ok
+test_rejects_booleans_and_nan (monitoring.tests.test_engine.ValidationTests.test_rejects_booleans_and_nan) ... ok
+test_rejects_future_and_naive_timestamps (monitoring.tests.test_engine.ValidationTests.test_rejects_future_and_naive_timestamps) ... ok
+test_rejects_implausible_values (monitoring.tests.test_engine.ValidationTests.test_rejects_implausible_values) ... ok
+test_rejects_non_numeric_and_fractional_integers (monitoring.tests.test_engine.ValidationTests.test_rejects_non_numeric_and_fractional_integers) ... ok
+test_requires_at_least_one_vital (monitoring.tests.test_engine.ValidationTests.test_requires_at_least_one_vital) ... ok
+test_valid_complete_observation (monitoring.tests.test_engine.ValidationTests.test_valid_complete_observation) ... ok
+
+----------------------------------------------------------------------
+Ran 107 tests in 72.437s
+
+OK
+Destroying test database for alias 'default' ('test_hospital_icu_db')...
+ OK
+System check identified no issues (0 silenced).

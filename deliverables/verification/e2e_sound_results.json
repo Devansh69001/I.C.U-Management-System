@@ -1,0 +1,32 @@
+[
+  {
+    "step": "S1 Enable sound plays the test tone through Web Audio",
+    "result": "PASS",
+    "detail": "[{\"at\": \"2026-10-13T18:21:17.012Z\", \"type\": \"unlock\", \"played\": true, \"sound\": \"warning\", \"via\": \"webaudio\"}]"
+  },
+  {
+    "step": "S2 alert still plays in the tab with sound enabled when another tab cannot play",
+    "result": "PASS",
+    "detail": "tab B played=1, tab A entries=[]"
+  },
+  {
+    "step": "S3 five consecutive new alerts each played (no intermittent silence)",
+    "result": "PASS",
+    "detail": "played=6, failed=[]"
+  },
+  {
+    "step": "S4 back-to-back sounds all play (no AbortError / no broken state)",
+    "result": "PASS",
+    "detail": "[{\"ok\": true, \"via\": \"webaudio\"}, {\"ok\": true, \"via\": \"webaudio\"}, {\"ok\": true, \"via\": \"webaudio\"}]"
+  },
+  {
+    "step": "S5 alert before the first click is played on the first click (not lost)",
+    "result": "PASS",
+    "detail": "[{\"at\": \"2026-10-13T18:21:52.355Z\", \"type\": \"notify\", \"severity\": \"critical\", \"alerts\": [276, 275, 263], \"played\": true, \"onPlayed\": null, \"reason\": \"played after first click\", \"via\": \"webaudio\", \"sound\": \"critical\"}]"
+  },
+  {
+    "step": "S6 status shows \"Sound on\" after the click",
+    "result": "PASS",
+    "detail": "Sound on"
+  }
+]

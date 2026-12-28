@@ -1,0 +1,122 @@
+[
+  {
+    "step": "R1 nurse dashboard lists documents awaiting review",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R2 search finds both \"Rohan Demo\" records with identity details and warnings",
+    "result": "PASS",
+    "detail": "rows=5"
+  },
+  {
+    "step": "R3 patient profile shows confirmed allergy with source, diagnoses, documents, alerts, timeline",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R4 duplicate flagged for human review (no merge)",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R5 undocumented allergy is not shown as \"no allergies\"",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R6 upload stored and OCR text extracted locally",
+    "result": "PASS",
+    "detail": "1.7s"
+  },
+  {
+    "step": "R7 identity check matches the selected patient",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R8 suggestions shown as unverified and pre-filled for review",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R9 confirmation refused until checked against original",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R10 nurse confirms reviewed values",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R11 original file served only through authenticated view",
+    "result": "PASS",
+    "detail": "[200, 'image/png', 'nosniff']"
+  },
+  {
+    "step": "R12 document naming another patient triggers a mismatch warning",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R13 mismatched document rejected and kept for audit",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R14 full-text document search finds the confirmed report",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R15 deterioration timeline: abnormal readings -> alert created -> escalated",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R16 nurse prepares and signs a handover snapshot",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R17 a different clinician (doctor) confirms receipt",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R18 command centre filter shows only critical patients",
+    "result": "PASS",
+    "detail": "1 tiles"
+  },
+  {
+    "step": "R19 response tracker renders measured times and demonstration targets",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R20 admin overview shows document oversight and response metrics",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R21 admin reviews duplicate - finding recorded, no merge",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R22 record access audit lists views, uploads, confirmations, rejections",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R23 admin sees confirmed values read-only (no confirm control)",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "R24 no JavaScript errors and no server errors",
+    "result": "PASS",
+    "detail": ""
+  }
+]

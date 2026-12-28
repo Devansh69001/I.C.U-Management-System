@@ -1,0 +1,197 @@
+[
+  {
+    "step": "A0 login page renders with role selector",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "A1 administrator lands on operations overview",
+    "result": "PASS",
+    "detail": "http://127.0.0.1:8000/"
+  },
+  {
+    "step": "A2 admitted count matches database API",
+    "result": "PASS",
+    "detail": "kpi=6 api=6"
+  },
+  {
+    "step": "A3 bed occupancy honestly reported as not configured",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "A4 date-range filter works",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "A5 admin menu has staff/equipment/audit, no prescriptions",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "A6 audit log shows recorded alert events",
+    "result": "PASS",
+    "detail": "rows=17"
+  },
+  {
+    "step": "A7 staff management + approval section visible to admin",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "A8 admin is refused clinical actions (server-side)",
+    "result": "PASS",
+    "detail": "prescription create -> 403"
+  },
+  {
+    "step": "D1 doctor lands on doctor dashboard",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "D2 abnormal readings listed with explanations",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "D3 live active-alerts panel populated",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "D4 doctor can open prescription form",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "D5 doctor refused staff management (server-side)",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "D6 trend explanation on patient page",
+    "result": "PASS",
+    "detail": "Monitoring status: "
+  },
+  {
+    "step": "D7 stale data shown as stale, never normal",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "N1 nurse lands on nurse dashboard",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "N2 observations-due list shows stale and no-data patients",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "N3 existing (seeded) alerts do not trigger sound on load",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "N4 Enable sound (user click) unlocks audio and plays test tone",
+    "result": "PASS",
+    "detail": "[{\"at\": \"2026-10-13T18:24:37.020Z\", \"type\": \"unlock\", \"played\": true, \"sound\": \"warning\", \"via\": \"webaudio\"}]"
+  },
+  {
+    "step": "N5 acknowledge from dashboard shows confirmation",
+    "result": "PASS",
+    "detail": "Alert #293 acknowledged - recorded in the alert history."
+  },
+  {
+    "step": "N6 acknowledgment persisted server-side",
+    "result": "PASS",
+    "detail": "acknowledged"
+  },
+  {
+    "step": "N7 resolve persists after reload with full history",
+    "result": "PASS",
+    "detail": "created > repeated > condition_cleared > acknowledged > resolved"
+  },
+  {
+    "step": "N8 new WARNING alert -> warning sound once",
+    "result": "PASS",
+    "detail": "[{\"at\": \"2026-10-13T18:24:40.417Z\", \"type\": \"notify\", \"severity\": \"warning\", \"alerts\": [294], \"played\": true, \"via\": \"webaudio\", \"sound\": \"warning\"}]"
+  },
+  {
+    "step": "N9 escalation -> HIGH-PRIORITY sound",
+    "result": "PASS",
+    "detail": "[{\"at\": \"2026-10-13T18:24:41.173Z\", \"type\": \"notify\", \"severity\": \"critical\", \"alerts\": [295, 294], \"played\": true, \"via\": \"webaudio\", \"sound\": \"critical\"}]"
+  },
+  {
+    "step": "N10 status + explanation + threshold shown",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "N11 polling and reload do not replay sound",
+    "result": "PASS",
+    "detail": "after polling=2, after reload=0"
+  },
+  {
+    "step": "N12 duplicate simultaneous submission saved once (201 + 409)",
+    "result": "PASS",
+    "detail": "[201, 409]"
+  },
+  {
+    "step": "N13 duplicate via the form is explained to the user",
+    "result": "PASS",
+    "detail": "This identical observation was already saved 0 seconds ago (#4109) - it was not saved twic"
+  },
+  {
+    "step": "N14 invalid readings rejected with field messages",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "N15 mute suppresses sound, visual toast still shown",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "N16 unmute restores sound",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "N17 missing sound file -> synthesized fallback tone",
+    "result": "PASS",
+    "detail": "{\"at\": \"2026-10-13T18:25:02.883Z\", \"type\": \"notify\", \"severity\": \"critical\", \"alerts\": [297, 295], \"played\": true, \"via\": \"synth\", \"sound\": \"critical\"}"
+  },
+  {
+    "step": "N18 blocked playback -> message shown, visual alert kept",
+    "result": "PASS",
+    "detail": "{\"at\": \"2026-10-13T18:25:03.654Z\", \"type\": \"notify\", \"severity\": \"critical\", \"alerts\": [298], \"played\": false, \"error\": \"NotAllowedError\"}"
+  },
+  {
+    "step": "N19 alert history page lists reasons and states",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "N20 discharge closes open alerts with audit note",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "N21 nurse refused admin pages (server-side)",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "N22 no JavaScript errors in the console",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "N23 no unexpected failed HTTP requests",
+    "result": "PASS",
+    "detail": ""
+  }
+]

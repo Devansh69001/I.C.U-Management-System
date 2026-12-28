@@ -1,0 +1,87 @@
+[
+  {
+    "step": "1 login as demo_nurse",
+    "result": "PASS",
+    "detail": "http://127.0.0.1:8000/"
+  },
+  {
+    "step": "2 dashboard shows database-backed counts",
+    "result": "PASS",
+    "detail": "tiles=6 admitted=6 status={'critical': 1, 'warning': 1, 'stale': 1, 'no_data': 1, 'stable': 2} active_alerts=8"
+  },
+  {
+    "step": "3 existing (seeded) alerts do not trigger sound on page load",
+    "result": "PASS",
+    "detail": "notify events=0, seen tokens=8"
+  },
+  {
+    "step": "4 both alert sounds are served and decodable by the browser",
+    "result": "PASS",
+    "detail": "{\"warning\": {\"duration\": 0.86, \"rate\": 48000, \"channels\": 1}, \"critical\": {\"duration\": 1.46, \"rate\": 48000, \"channels\": 1}}"
+  },
+  {
+    "step": "5 \"Enable sound\" click unlocks audio and plays a test tone",
+    "result": "PASS",
+    "detail": "status=\"Sound on\" log=[{'at': '2026-10-13T15:45:18.251Z', 'type': 'unlock', 'played': True, 'sound': 'warning', 'via': 'webaudio'}]"
+  },
+  {
+    "step": "6 new WARNING alert plays the warning sound once",
+    "result": "PASS",
+    "detail": "result=\"Saved observation #3808 at 09:15 pm. Status: \" log=[{'at': '2026-10-13T15:45:20.180Z', 'type': 'notify', 'severity': 'warning', 'alerts': [239], 'played': True, 'via': 'webaudio', 'sound': 'warning'}]"
+  },
+  {
+    "step": "6b visual toast shown with reason",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "7 escalation to HIGH PRIORITY plays the high-priority sound",
+    "result": "PASS",
+    "detail": "log[1]={'at': '2026-10-13T15:45:21.293Z', 'type': 'notify', 'severity': 'critical', 'alerts': [240, 239], 'played': True, 'via': 'webaudio', 'sound': 'critical'}"
+  },
+  {
+    "step": "7b monitoring status + explanation updated",
+    "result": "PASS",
+    "detail": "Monitoring status: "
+  },
+  {
+    "step": "8 repeated polling and page reload do not replay sound",
+    "result": "PASS",
+    "detail": "after 12 s polling: 2 (expected 2); after reload: 0 (expected 0)"
+  },
+  {
+    "step": "9 mute suppresses sound but the visual alert is still shown",
+    "result": "PASS",
+    "detail": "log=[{'at': '2026-10-13T15:45:44.158Z', 'type': 'notify', 'severity': 'critical', 'alerts': [242, 241], 'played': False, 'reason': 'muted'}]"
+  },
+  {
+    "step": "10 unmute restores sound",
+    "result": "PASS",
+    "detail": "Sound on"
+  },
+  {
+    "step": "11 audio failure keeps visual alert and shows a message",
+    "result": "PASS",
+    "detail": "log={'at': '2026-10-13T15:45:45.133Z', 'type': 'notify', 'severity': 'critical', 'alerts': [243, 240], 'played': False, 'error': 'NotAllowedError'} message='Audio playback failed (NotAllowedError). Visual alerts remain active. Click the page or \"Enable sound\" to retry.'"
+  },
+  {
+    "step": "12 acknowledgment persists after page reload",
+    "result": "PASS",
+    "detail": "alert #243 state=acknowledged"
+  },
+  {
+    "step": "13 submitted observations persist (visible in history after reload)",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "step": "14 scenario statuses (002 critical, 003 warning, 004 stale, 005 no data)",
+    "result": "PASS",
+    "detail": "{\"DEMO-ICU-001\": \"critical\", \"DEMO-ICU-002\": \"critical\", \"DEMO-ICU-003\": \"warning\", \"DEMO-ICU-004\": \"stale\", \"DEMO-ICU-005\": \"no_data\", \"DEMO-ICU-006\": \"stable\"}"
+  },
+  {
+    "step": "15 no JavaScript errors in the browser console",
+    "result": "PASS",
+    "detail": ""
+  }
+]
