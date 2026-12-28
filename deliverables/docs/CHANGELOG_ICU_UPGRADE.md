@@ -154,4 +154,24 @@ No schema migrations. All changes are code, templates and demo data.
 - Our own JS and CSS links carry a version (`?v=`) that changes with the files, so a browser cannot keep running an old script.
 - Each alert pop-up states what happened to its sound: played, waiting for a click, muted, or blocked by the browser.
 - Settings has a "Show sound diagnostics" panel with a Copy button.
-- Still open: the original report has not been confirmed fixed on the reporter's own Chrome.
+
+# Fix: remaining silent or late alerts, and exposed key (2026-12-29)
+
+**Sound**
+
+- A breach that returned after a recovery was treated as a repeat and stayed silent. It now re-opens the alert and notifies again (new event "Breach returned after recovery", migration `alerts 0003`, no table change).
+- The poll timer moved to a Web Worker so that background-tab throttling cannot delay sounds.
+- Audio is unlocked as soon as the browser allows it, instead of always waiting for a click on each page.
+- The pattern plays twice after a short lead-in, so an output waking from sleep does not swallow it.
+- A pop-up now also appears when another CarePulse tab plays the sound.
+- Saving another reading for an alert that is already active says that no new sound is played.
+- Checked in Google Chrome 159 with sound measured at the Windows audio output. Not checked: a genuinely hidden tab, Bluetooth or HDMI outputs, and a person listening.
+
+**Security**
+
+- The `SECRET_KEY` shown in the setup guides was replaced in the local `.env` and removed from the guides. The old value remains in the Git history and must not be used again.
+- The application no longer starts with a built-in fallback key when `SECRET_KEY` is missing.
+
+**Tools**
+
+- Browser checks accept `CAREPULSE_BASE` (address) and `CAREPULSE_BROWSER` (`msedge` or `chrome`).

@@ -98,3 +98,5 @@ cd ..\deliverables\presentation
 - **Record-hub browser check:**
   `..\tools_venv\Scripts\python.exe tools\e2e_records_check.py --out deliverables\verification`
   Afterwards run `seed_icu_demo --refresh`.
+
+**Port already in use?** If another program uses port 8000, run `python manage.py runserver 127.0.0.1:8123` and open `http://127.0.0.1:8123`.

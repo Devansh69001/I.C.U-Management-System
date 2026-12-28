@@ -5,13 +5,14 @@ Writes only to fictional DEMO-ICU-* patients; reset afterwards with `python mana
 """
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-BASE = 'http://127.0.0.1:8000'
+BASE = os.environ.get('CAREPULSE_BASE', 'http://127.0.0.1:8000')
 ROOT = Path(__file__).resolve().parents[1]
 DEMO_DOCS = ROOT / 'hospital_icu_management' / 'records' / 'demo_documents'
 results = []
@@ -60,7 +61,7 @@ def main():
     shots = Path(args.out) / 'screenshots_records'
     shots.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
-        b = p.chromium.launch(channel='msedge')
+        b = p.chromium.launch(channel=os.environ.get('CAREPULSE_BROWSER', 'msedge'))
         ctx = b.new_context(viewport={'width': 1440, 'height': 900}, device_scale_factor=1.25)
         page = ctx.new_page()
         errors, failures = [], []

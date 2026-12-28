@@ -152,10 +152,10 @@ django-import-export>=3.3
 ### .env
 ```
 DEBUG=True
-SECRET_KEY=your-secret-key-here-change-in-production
+SECRET_KEY=<generate-your-own-key>
 DATABASE_NAME=hospital_icu_db
 DATABASE_USER=root
-DATABASE_PASSWORD=root
+DATABASE_PASSWORD=<your-database-password>
 DATABASE_HOST=localhost
 DATABASE_PORT=3306
 ALLOWED_HOSTS=localhost,127.0.0.1

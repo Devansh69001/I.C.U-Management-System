@@ -80,11 +80,30 @@ class ObservationWorkflowTests(TestCase):
     def test_acknowledged_alert_is_not_reopened_by_same_severity(self):
         self.record(oxygen_saturation=88)
         alert = Alert.objects.get()
+        token_before = alert.notification_token
         alert.acknowledge(self.nurse)
         self.record(oxygen_saturation=87)  # repeated breach, same severity (not an identical double-submit)
         alert.refresh_from_db()
         self.assertEqual(alert.state, Alert.STATE_ACKNOWLEDGED)
-        self.assertEqual(alert.notification_token, f'{alert.pk}:critical')
+        self.assertEqual(alert.notification_token, token_before)
+
+    def test_breach_after_recovery_reopens_and_notifies_again(self):
+        t0 = timezone.now()
+        services.record_observation(self.patient, {'oxygen_saturation': 88}, user=self.nurse, now=t0 - timedelta(minutes=10))
+        alert = Alert.objects.get()
+        token_before = alert.notification_token
+        alert.acknowledge(self.nurse)
+        services.record_observation(self.patient, {'oxygen_saturation': 97}, user=self.nurse, now=t0 - timedelta(minutes=5))
+        alert.refresh_from_db()
+        self.assertFalse(alert.condition_active)
+        self.assertEqual(alert.notification_token, token_before)  # recovery itself is silent
+        services.record_observation(self.patient, {'oxygen_saturation': 87}, user=self.nurse, now=t0)
+        alert = Alert.objects.get()  # still one alert, not a duplicate
+        self.assertEqual(alert.state, Alert.STATE_OPEN)
+        self.assertIsNone(alert.acknowledged_at)
+        self.assertTrue(alert.condition_active)
+        self.assertNotEqual(alert.notification_token, token_before)
+        self.assertTrue(alert.events.filter(event_type=AlertEvent.REOPENED).exists())
 
     def test_acknowledge_and_resolve_persist(self):
         self.record(heart_rate=135)

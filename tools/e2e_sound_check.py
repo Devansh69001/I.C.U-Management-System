@@ -7,13 +7,14 @@ fictional DEMO-ICU-* patients; reset afterwards with `python manage.py seed_icu_
 """
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-BASE = 'http://127.0.0.1:8000'
+BASE = os.environ.get('CAREPULSE_BASE', 'http://127.0.0.1:8000')
 ROOT = Path(__file__).resolve().parents[1]
 results = []
 
@@ -49,7 +50,7 @@ def main():
     ap.add_argument('--out', required=True)
     args = ap.parse_args()
     with sync_playwright() as p:
-        b = p.chromium.launch(channel='msedge')
+        b = p.chromium.launch(channel=os.environ.get('CAREPULSE_BROWSER', 'msedge'))
         ctx = b.new_context(viewport={'width': 1280, 'height': 800})
         page = ctx.new_page()
         page.goto(BASE + '/login/')

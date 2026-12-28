@@ -87,8 +87,10 @@ class Alert(models.Model):
 
     @property
     def notification_token(self):
-        """Changes only when the alert is new or escalates; the browser plays sound once per token."""
-        return f"{self.pk}:{self.severity}"
+        """Changes only when the alert is new, escalates or returns after recovery (each resets
+        triggered_at); the browser plays sound once per token."""
+        raised = int(self.triggered_at.timestamp()) if self.triggered_at else 0
+        return f"{self.pk}:{self.severity}:{raised}"
 
     def log(self, event_type, message='', actor=None, observation=None, at=None):
         """Append an audit event. `at` is the evaluation time for engine events (so replayed /
@@ -128,6 +130,7 @@ class AlertEvent(models.Model):
     CREATED = 'created'
     REPEATED = 'repeated'
     ESCALATED = 'escalated'
+    REOPENED = 'reopened'
     CLEARED = 'condition_cleared'
     ACKNOWLEDGED = 'acknowledged'
     RESOLVED = 'resolved'
@@ -135,6 +138,7 @@ class AlertEvent(models.Model):
         (CREATED, 'Created'),
         (REPEATED, 'Breach persisted'),
         (ESCALATED, 'Escalated'),
+        (REOPENED, 'Breach returned after recovery'),
         (CLEARED, 'Latest reading back within limits'),
         (ACKNOWLEDGED, 'Acknowledged'),
         (RESOLVED, 'Resolved'),

@@ -75,3 +75,5 @@ Close with: *observation → explainable warning → staff response → auditabl
 
 - [ ] Warning and high-priority sounds are **audible** and clearly different. (Browser playback is verified automatically; speaker output is not.)
 - [ ] The live OCR upload works on the presentation laptop. It uses Windows' built-in OCR; check that **English** is installed under Windows Settings → Language.
+
+**Port already in use?** If another program uses port 8000, run `python manage.py runserver 127.0.0.1:8123` and open `http://127.0.0.1:8123`.

@@ -218,8 +218,10 @@
                 }
                 const acts = r.data.alert_actions;
                 const actTxt = acts.length ? acts.map(a => '<li>' + esc(a.action) + ': ' + esc(a.reason) + '</li>').join('') : '<li>No alert changes.</li>';
+                const quiet = acts.some(a => a.action === 'updated') && !acts.some(a => ['created', 'escalated', 'reopened'].includes(a.action))
+                    ? '<li>This alert was already active, so no new sound is played.</li>' : '';
                 out.innerHTML = '<div class="alert alert-success py-2 small mb-0"><b>Saved observation #' + r.data.observation.id + '</b> at ' +
-                    esc(time(r.data.observation.t)) + '. Status: ' + pill(r.data.evaluation.status) + '<ul class="mb-0 mt-1">' + actTxt + '</ul></div>';
+                    esc(time(r.data.observation.t)) + '. Status: ' + pill(r.data.evaluation.status) + '<ul class="mb-0 mt-1">' + actTxt + quiet + '</ul></div>';
                 form.reset();
                 await refresh();
                 if (window.ICUAlerts) window.ICUAlerts.pollNow();

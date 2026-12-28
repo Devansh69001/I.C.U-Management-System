@@ -25,6 +25,7 @@ HTMLMediaElement.play() promise resolved for the decoded file.
 """
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -32,7 +33,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-BASE = 'http://127.0.0.1:8000'
+BASE = os.environ.get('CAREPULSE_BASE', 'http://127.0.0.1:8000')
 ROOT = Path(__file__).resolve().parents[1]
 results = []
 
@@ -84,7 +85,7 @@ def main():
     shots.mkdir(exist_ok=True)
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(channel='msedge', headless=not args.headed)
+        browser = p.chromium.launch(channel=os.environ.get('CAREPULSE_BROWSER', 'msedge'), headless=not args.headed)
         ctx = browser.new_context(viewport={'width': 1440, 'height': 900}, device_scale_factor=1.5)
         page = ctx.new_page()
         console_errors = []

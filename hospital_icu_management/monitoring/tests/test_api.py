@@ -102,7 +102,7 @@ class ApiTests(TestCase):
         self.assertEqual(Alert.objects.count(), 1)
         self.assertEqual(len(feed['alerts']), 1)
         a = feed['alerts'][0]
-        self.assertEqual(a['token'], f"{a['id']}:critical")
+        self.assertTrue(a['token'].startswith(f"{a['id']}:critical:"))
         self.assertEqual(feed['unacknowledged'], 1)
         self.assertIn('server_time', feed)
 

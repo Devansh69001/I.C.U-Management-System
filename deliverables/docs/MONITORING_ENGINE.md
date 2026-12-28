@@ -84,6 +84,7 @@ Each evaluation returns a list of plain-language explanations, including the vit
 - **Same or lower severity again:** the existing alert is updated (latest value, observation, occurrence count) and a "Breach persisted" event is logged. No new notification is sent.
 - **Higher severity** (warning → high priority): the alert **escalates**. It is re-opened if it had been acknowledged, its `triggered_at` is reset, and it gets a new notification token, so it notifies once more.
 - **Rule no longer firing on a reading that measured that vital:** the alert is marked "Latest reading back within limits" (`condition_active = False`). It stays open, because resolution is a deliberate human action.
+- **Breach returns after recovery:** the same alert is re-opened, any acknowledgment is cleared, `triggered_at` is reset, and it notifies again.
 - **Vital not measured:** the alert is left untouched. An unknown value is not treated as normal.
 - **Acknowledge / resolve:** these record the user and time. Resolving also records an optional note. Every change is written to `AlertEvent`.
 - **New breach after resolution:** a new alert is created.
@@ -92,12 +93,14 @@ Each evaluation returns a list of plain-language explanations, including the vit
 ## 6. Notification policy (browser, `static/js/icu_alerts.js`)
 
 - Every 5 s the page polls `/monitoring/api/alerts/feed/`, which is read-only.
-- An alert's **notification token** is `alert id : severity`. A token causes a sound only if both of these are true:
+- An alert's **notification token** is `alert id : severity : time raised`. A token causes a sound only if both of these are true:
   - this browser has never seen it before (seen tokens are stored in `localStorage`);
-  - it was raised or escalated within the last 120 s, measured in server time.
+  - it was raised, escalated or re-opened within the last 120 s, measured in server time.
 
   Older unseen alerts are marked as seen silently, so opening or refreshing a page never replays sound.
-- At most one sound plays per poll cycle; the highest severity wins. There are two local files:
+- The poll timer runs in a Web Worker, because Chrome slows page timers in background tabs.
+- Each notification plays its pattern twice, after a 0.4 s near-silent lead-in that wakes sleeping speakers or Bluetooth outputs.
+- At most one notification sounds per poll cycle; the highest severity wins. There are two local files:
   - `static/audio/icu_alert.wav`: warning, 3 soft 660 Hz pulses, 0.86 s;
   - `static/audio/icu_alert_critical.wav`: high priority, 3 + 2 faster 880 Hz pulses, 1.46 s.
 

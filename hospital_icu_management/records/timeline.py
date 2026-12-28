@@ -104,7 +104,7 @@ def build(patient, since=None, categories=None, limit=400):
                 title=f"Alert {e.get_event_type_display().lower()} - {a.get_severity_display()}",
                 detail=e.message, source='Monitoring engine' if not e.actor else 'Staff action',
                 actor=_name(e.actor) or 'Monitoring engine',
-                severity=a.severity if e.event_type in ('created', 'escalated', 'repeated') else '',
+                severity=a.severity if e.event_type in ('created', 'escalated', 'reopened', 'repeated') else '',
                 link=reverse('alerts_list') + f'?state=all#alert-{a.pk}',
                 ref=f'alert #{a.pk}' + (f' · reading #{e.observation_id}' if e.observation_id else '')))
 

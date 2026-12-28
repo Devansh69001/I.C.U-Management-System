@@ -14,6 +14,8 @@
  *   user has enabled sound (browser autoplay rules require a click) and not muted. If an
  *   alert arrives before the first click on a freshly loaded page, it is played on that
  *   first click (within 30 s) instead of being lost.
+ * - The poll timer runs in a Web Worker, because Chrome slows page timers in background tabs
+ *   to about one per minute, which made sounds late.
  * - Sound is never the only signal: every new alert also shows a visual toast and the
  *   navbar badge; if playback is blocked the user sees a non-intrusive message.
  */
@@ -61,7 +63,11 @@
         const ctx = audioCtx();
         if (!ctx) return Promise.resolve(false);
         if (ctx.state === 'running') return Promise.resolve(true);
-        return ctx.resume().then(() => ctx.state === 'running').catch(() => false);
+        // Chrome leaves resume() pending (it neither resolves nor rejects) until a user gesture.
+        return Promise.race([
+            ctx.resume().then(() => ctx.state === 'running').catch(() => false),
+            new Promise(done => setTimeout(() => done(ctx.state === 'running'), 1000)),
+        ]);
     }
 
     function loadSound(key, url) {
@@ -81,14 +87,25 @@
             });
     }
 
+    // Speakers, Bluetooth and HDMI outputs often sleep when idle and swallow the start of a short
+    // sound. A practically inaudible lead-in wakes the output, and the pattern is played twice.
+    const LEAD_IN = 0.4, BURSTS = 2, BURST_GAP = 0.5;
+
     function playBuffer(buf) {
         const ctx = audioCtx();
-        const src = ctx.createBufferSource();
-        const gain = ctx.createGain();
-        gain.gain.value = 1.0;
-        src.buffer = buf;
-        src.connect(gain).connect(ctx.destination);
-        src.start(ctx.currentTime + 0.01);
+        const start = ctx.currentTime + 0.01;
+        const wake = ctx.createOscillator(), quiet = ctx.createGain();
+        wake.frequency.value = 60;
+        quiet.gain.value = 0.001;
+        wake.connect(quiet).connect(ctx.destination);
+        wake.start(start);
+        wake.stop(start + LEAD_IN);
+        for (let i = 0; i < BURSTS; i++) {
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+            src.connect(ctx.destination);
+            src.start(start + LEAD_IN + i * (buf.duration + BURST_GAP));
+        }
     }
 
     function synth(key) {
@@ -356,7 +373,7 @@
         state.lastFeed = data;
         const serverNow = Date.parse(data.server_time);
         const windowMs = (data.notify_window_seconds || 120) * 1000;
-        const fresh = [];
+        const fresh = [], elsewhere = [];
         const canPlay = state.soundPref === 'on' && state.unlocked;
         refreshSeenFromStorage();
         for (const a of data.alerts) {
@@ -365,7 +382,7 @@
             const isNew = a.state === 'open' && age <= windowMs;
             if (!isNew) { seen.add(a.token); continue; }  // old alert: remember silently
             if (canPlay) {
-                if (!claim(a.token)) { tabSeen.add(a.token); continue; }  // another tab is playing it
+                if (!claim(a.token)) { tabSeen.add(a.token); elsewhere.push(a); continue; }  // another tab is playing it
                 seen.add(a.token);
             } else {
                 tabSeen.add(a.token);  // visual only here; leave it for a tab that can play sound
@@ -373,6 +390,10 @@
             fresh.push(a);
         }
         persistSeen();
+        if (elsewhere.length) {
+            elsewhere.forEach(toast);
+            setToastSound(elsewhere.map(a => a.id), '🔊 Sound played in another CarePulse tab', 'ok');
+        }
         if (fresh.length) {
             fresh.forEach(toast);
             const sev = fresh.some(a => a.severity === 'critical') ? 'critical' : 'warning';
@@ -382,9 +403,24 @@
         document.dispatchEvent(new CustomEvent('icu:feed', {detail: {data, fresh}}));
     }
 
+    let ticker = null;
+    try {
+        const src = 'let t;onmessage=e=>{clearTimeout(t);if(e.data>=0)t=setTimeout(()=>postMessage(0),e.data);}';
+        const url = URL.createObjectURL(new Blob([src], {type: 'text/javascript'}));
+        ticker = new Worker(url);
+        ticker.onmessage = () => poll();
+        ticker.onerror = () => { if (ticker) { ticker = null; schedule(POLL_MS); } };
+    } catch (e) { ticker = null; }
+
+    function schedule(ms) {  // ms < 0 cancels
+        clearTimeout(state.timer);
+        if (ticker) ticker.postMessage(ms);
+        else if (ms >= 0) state.timer = setTimeout(poll, ms);
+    }
+
     let backoff = POLL_MS;
     function poll() {
-        clearTimeout(state.timer);
+        schedule(-1);
         return fetch(cfg.feedUrl, {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
             .then(r => {
                 if (r.status === 401) { setFeedStatus(false, 'Session expired - log in again'); throw new Error('auth'); }
@@ -396,13 +432,13 @@
                 state.polls += 1;
                 setFeedStatus(true);
                 backoff = POLL_MS;
-                state.timer = setTimeout(poll, POLL_MS);
+                schedule(POLL_MS);
             })
             .catch(err => {
                 if (String(err.message) === 'auth') return;
                 setFeedStatus(false, 'Alert feed offline - retrying');
                 backoff = Math.min(backoff * 2, 60000);
-                state.timer = setTimeout(poll, backoff);
+                schedule(backoff);
             });
     }
     function pollNow() { return poll(); }
@@ -414,27 +450,33 @@
         if (muteBtn) muteBtn.addEventListener('click', toggleMute);
         // Browsers only allow audio after a user gesture on each page. Any click/key unlocks it
         // (without touching the sound files, so nothing that is playing can be cut off).
-        const unlock = () => {
-            if (state.soundPref !== 'on' || (state.unlocked && !state.blocked)) return;
-            resumeAudio().then(running => {
-                if (!running && audioCtx()) return;
-                state.unlocked = true;
-                state.blocked = false;
-                renderSoundUi();
-                const p = state.pending;
-                state.pending = null;
-                if (p && Date.now() - p.at < 30000) {
-                    p.entry.reason = 'played after first click';
-                    playSound(p.severity).then(via => {
-                        p.entry.played = true; p.entry.via = via; p.entry.sound = p.severity;
-                        if (p.entry.onPlayed) p.entry.onPlayed();
-                    })
-                        .catch(err => { p.entry.error = String(err && err.name || err); });
-                }
-            });
+        const needsUnlock = () => state.soundPref === 'on' && (!state.unlocked || state.blocked);
+        const unlocked = () => {
+            if (!needsUnlock()) return;
+            state.unlocked = true;
+            state.blocked = false;
+            renderSoundUi();
+            const p = state.pending;
+            state.pending = null;
+            if (p && Date.now() - p.at < 30000) {
+                p.entry.reason = 'played after first click';
+                playSound(p.severity).then(via => {
+                    p.entry.played = true; p.entry.via = via; p.entry.sound = p.severity;
+                    if (p.entry.onPlayed) p.entry.onPlayed();
+                })
+                    .catch(err => { p.entry.error = String(err && err.name || err); });
+            }
         };
+        const unlock = () => {
+            if (!needsUnlock()) return;
+            resumeAudio().then(running => { if (running || !audioCtx()) unlocked(); });
+        };
+        const ctx = audioCtx();
+        if (ctx) ctx.addEventListener('statechange', () => { if (ctx.state === 'running') unlocked(); });
+        unlock();  // Chrome may already allow audio here (e.g. after clicking a link within the site)
         document.addEventListener('pointerdown', unlock, true);
         document.addEventListener('keydown', unlock, true);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) pollNow(); });
         renderSoundUi();
         poll();
     });
@@ -454,7 +496,7 @@
         renderSoundUi();
     }
 
-    const VERSION = 'sound-engine-2 (Web Audio)';
+    const VERSION = 'sound-engine-3 (Web Audio)';
 
     function diagnostics() {
         const ctx = audioCtx();
@@ -467,6 +509,7 @@
             audioContext: ctx ? ctx.state : 'unavailable',
             warningSoundDecoded: !!buffers.warning,
             criticalSoundDecoded: !!buffers.critical,
+            backgroundTimer: ticker ? 'worker' : 'page',
             feedOnline: state.feedOnline,
             pollsSinceLoad: state.polls,
             alertsShownInThisTabWithoutSound: tabSeen.size,

@@ -97,6 +97,7 @@ def _apply_finding(patient, finding, observation, ev, now, existing):
         return alert, 'created'
 
     alert = existing
+    relapsed = not alert.condition_active  # an earlier reading was back within limits
     for k, v in {**common, **legacy}.items():
         setattr(alert, k, v)
     alert.occurrence_count += 1
@@ -113,6 +114,17 @@ def _apply_finding(patient, finding, observation, ev, now, existing):
                   f"Escalated to {alert.get_severity_display()} (was {previous_state}): {finding.reason}",
                   observation=observation, at=now)
         return alert, 'escalated'
+    if relapsed:
+        # A breach after recovery is a new event, not a repeat: re-open and re-notify.
+        previous_state = alert.get_state_display()
+        alert.state = Alert.STATE_OPEN
+        alert.acknowledged_by = None
+        alert.acknowledged_at = None
+        alert.triggered_at = now
+        alert.save()
+        alert.log(AlertEvent.REOPENED, f"Breach returned after recovery (was {previous_state}): {finding.reason}",
+                  observation=observation, at=now)
+        return alert, 'reopened'
     alert.save()
     note = finding.reason
     if finding.severity != alert.severity:
